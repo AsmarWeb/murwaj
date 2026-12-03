@@ -40,6 +40,9 @@ class User extends Authenticatable implements LaratrustUser, MustVerifyEmail
         'phone',
         'password',
         'phone_verified_at',
+        'phone_confirmation_method',
+        'whatsapp_opted_in_at',
+        'whatsapp_opt_in_phone',
         'provider',
         'provider_id',
     ];
@@ -75,6 +78,7 @@ class User extends Authenticatable implements LaratrustUser, MustVerifyEmail
         return [
             'email_verified_at' => 'datetime',
             'phone_verified_at' => 'datetime',
+            'whatsapp_opted_in_at' => 'datetime',
             'password' => 'hashed',
         ];
     }
@@ -161,13 +165,6 @@ class User extends Authenticatable implements LaratrustUser, MustVerifyEmail
     public function hasVerifiedPhone(): bool
     {
         return ! is_null($this->phone_verified_at);
-    }
-
-    public function markPhoneAsVerified(): bool
-    {
-        return $this->forceFill([
-            'phone_verified_at' => now(),
-        ])->save();
     }
 
     public function storageUsed(): int

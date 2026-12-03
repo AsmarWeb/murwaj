@@ -578,6 +578,8 @@
           "email",
           "phone",
           "email_verified",
+          "phone_contact_confirmed",
+          "phone_confirmation_method",
           "phone_verified",
           "two_factor_enabled",
           "profile_photo_url"
@@ -603,8 +605,20 @@
           "email_verified": {
             "type": "boolean"
           },
+          "phone_contact_confirmed": {
+            "type": "boolean",
+            "description": "The account phone contact details are accepted for platform seller permissions. If the method is email, this confirms access to the verified account email only, not ownership of the phone number."
+          },
+          "phone_confirmation_method": {
+            "type": "string",
+            "nullable": true,
+            "enum": ["email", "legacy_sms"],
+            "description": "email confirms access to the verified email address; legacy_sms identifies a confirmation made before the email-based flow."
+          },
           "phone_verified": {
-            "type": "boolean"
+            "type": "boolean",
+            "deprecated": true,
+            "description": "Backwards-compatible alias for phone_contact_confirmed. It must not be interpreted as proof of phone-number ownership."
           },
           "two_factor_enabled": {
             "type": "boolean"

@@ -1067,22 +1067,22 @@
                                 </div>
 
 
-                                {{-- Phone --}}
+                                {{-- Phone contact confirmation --}}
                                 <div class="flex items-center justify-between rounded-2xl bg-[#fcf9f5] px-4 py-3">
 
                                     <span class="text-sm font-medium text-stone-600">
-                                        Phone
+                                        Phone contact details
                                     </span>
 
                                     @if (auth()->user()->phone_verified_at)
                                         <span class="inline-flex items-center gap-1.5 text-xs font-bold text-green-600">
                                             <span class="h-2 w-2 rounded-full bg-green-500"></span>
-                                            Verified
+                                            {{ auth()->user()->phone_confirmation_method === 'email' ? 'Confirmed by email' : (auth()->user()->phone_confirmation_method === 'legacy_sms' ? 'Previously verified by SMS' : 'Previously confirmed') }}
                                         </span>
                                     @else
                                         <span class="inline-flex items-center gap-1.5 text-xs font-bold text-red-600">
                                             <span class="h-2 w-2 rounded-full bg-red-500"></span>
-                                            Not Verified
+                                            Not confirmed
                                         </span>
                                     @endif
 

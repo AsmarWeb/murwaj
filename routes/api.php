@@ -51,6 +51,21 @@ Route::prefix('v1')->name('api.v1.customer.')->middleware([
         Route::post('/checkout/{order}/refresh', [MobileCheckoutController::class, 'refresh'])->whereNumber('order')->name('checkout.refresh');
         Route::post('/checkout/{order}/cancel', [MobileCheckoutController::class, 'cancel'])->whereNumber('order')->name('checkout.cancel');
     });
+    // MOBILE_PRODUCT_REQUESTS_API
+    Route::get('/posts', [\App\Http\Controllers\Api\MobilePostController::class, 'index'])->name('posts.index');
+    Route::post('/posts', [\App\Http\Controllers\Api\MobilePostController::class, 'store'])
+        ->middleware('throttle:mobile-post-create')->name('posts.store');
+    Route::get('/posts/{post}/comments', [\App\Http\Controllers\Api\MobilePostController::class, 'comments'])
+        ->whereNumber('post')->name('posts.comments.index');
+    Route::post('/posts/{post}/comments', [\App\Http\Controllers\Api\MobilePostController::class, 'storeComment'])
+        ->whereNumber('post')->middleware('throttle:mobile-post-comment')->name('posts.comments.store');
+    Route::post('/posts/{post}/like', [\App\Http\Controllers\Api\MobilePostController::class, 'toggleLike'])
+        ->whereNumber('post')->name('posts.like');
+    Route::delete('/posts/{post}', [\App\Http\Controllers\Api\MobilePostController::class, 'destroy'])
+        ->whereNumber('post')->name('posts.destroy');
+    Route::delete('/comments/{comment}', [\App\Http\Controllers\Api\MobilePostController::class, 'destroyComment'])
+        ->whereNumber('comment')->name('comments.destroy');
+
     Route::get('/cart', [CustomerCartController::class, 'show'])->name('cart.show');
     Route::post('/cart/items', [CustomerCartController::class, 'add'])->name('cart.add');
     Route::patch('/cart/items/{item}', [CustomerCartController::class, 'update'])->whereNumber('item')->name('cart.update');

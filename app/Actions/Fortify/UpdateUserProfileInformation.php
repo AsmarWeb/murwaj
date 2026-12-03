@@ -5,6 +5,7 @@ namespace App\Actions\Fortify;
 use App\Models\User;
 use App\Rules\NotReservedUsername;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Laravel\Fortify\Contracts\UpdatesUserProfileInformation;
@@ -30,8 +31,17 @@ class UpdateUserProfileInformation implements UpdatesUserProfileInformation
             $user->updateProfilePhoto($input['photo']);
         }
 
-        if ($input['phone'] !== $user->phone) {
+        if ($input['phone'] !== $user->phone || $input['email'] !== $user->email) {
+            // A changed phone or account email invalidates the previous contact confirmation.
             $user->phone_verified_at = null;
+            $user->phone_confirmation_method = null;
+            DB::table('phone_email_verifications')->where('user_id', $user->id)->delete();
+        }
+
+        if ($input['phone'] !== $user->phone) {
+            // WhatsApp consent belongs to the exact phone number, never a replacement number.
+            $user->whatsapp_opted_in_at = null;
+            $user->whatsapp_opt_in_phone = null;
         }
 
         if (
