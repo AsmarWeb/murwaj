@@ -74,14 +74,47 @@ class CheckoutSecurityTest extends TestCase
         $this->assertDatabaseCount('downloads', 1);
     }
 
-    public function test_phone_verification_is_reset_only_when_phone_changes(): void
+    public function test_phone_confirmation_is_reset_when_email_or_phone_changes(): void
     {
-        $user = User::factory()->create(['name' => 'Contact Buyer', 'username' => 'contact-buyer', 'phone' => '+971501234567', 'phone_verified_at' => now()]);
+        $user = User::factory()->create([
+            'name' => 'Contact Buyer',
+            'username' => 'contact-buyer',
+            'phone' => '+971501234567',
+            'email_verified_at' => now(),
+            'phone_verified_at' => now(),
+            'phone_confirmation_method' => 'email',
+        ]);
+
         $update = app(UpdateUserProfileInformation::class);
-        $update->update($user, ['name' => $user->name, 'email' => 'changed@example.com', 'username' => $user->username, 'phone' => $user->phone]);
-        $this->assertNotNull($user->fresh()->phone_verified_at);
-        $update->update($user, ['name' => $user->name, 'email' => $user->email, 'username' => $user->username, 'phone' => '+971509876543']);
+
+        // Changing the email invalidates the previous phone confirmation.
+        $update->update($user, [
+            'name' => $user->name,
+            'email' => 'changed@example.com',
+            'username' => $user->username,
+            'phone' => $user->phone,
+        ]);
+
         $this->assertNull($user->fresh()->phone_verified_at);
+        $this->assertNull($user->fresh()->phone_confirmation_method);
+
+        // Simulate successful confirmation using the new email.
+        $user->forceFill([
+            'email_verified_at' => now(),
+            'phone_verified_at' => now(),
+            'phone_confirmation_method' => 'email',
+        ])->save();
+
+        // Changing the phone also invalidates its previous confirmation.
+        $update->update($user, [
+            'name' => $user->name,
+            'username' => $user->username,
+            'email' => $user->email,
+            'phone' => '+971509876543',
+        ]);
+
+        $this->assertNull($user->fresh()->phone_verified_at);
+        $this->assertNull($user->fresh()->phone_confirmation_method);
     }
 
     private function fakeStripe(array $session): void

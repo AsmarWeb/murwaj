@@ -91,7 +91,7 @@ class MobileAuthenticationTest extends TestCase
         $response = $this->api('POST', '/login', $this->credentials($user, ['email' => strtoupper($user->email)]))
             ->assertOk()->assertJsonPath('data.user.id', $user->id)->assertJsonPath('data.token_type', 'Bearer')
             ->assertDontSee('cus_private')->assertDontSee('private-remember')->assertDontSee('4242');
-        $this->assertSame(['id', 'name', 'username', 'email', 'phone', 'email_verified', 'phone_verified', 'two_factor_enabled', 'profile_photo_url'],
+        $this->assertSame(['id', 'name', 'username', 'email', 'phone', 'email_verified', 'phone_contact_confirmed', 'phone_confirmation_method', 'phone_verified', 'two_factor_enabled', 'profile_photo_url'],
             array_keys($response->json('data.user')));
         $this->api('GET', '/api/user', token: $response->json('data.access_token'))->assertOk()
             ->assertJsonPath('id', $user->id)->assertDontSee('cus_private');

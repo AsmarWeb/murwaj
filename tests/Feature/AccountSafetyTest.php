@@ -109,10 +109,10 @@ class AccountSafetyTest extends TestCase
         return $mock;
     }
 
-    public function test_sms_send_is_limited_per_account(): void
+    public function test_phone_code_send_is_limited_per_account(): void
     {
         $mock = $this->verification();
-        $mock->shouldReceive('send')->with('+971509876543')->times(3);
+        $mock->shouldReceive('send')->with('+971509876543', false)->times(3)->andReturn('email');
         $this->actingAs($this->user());
         for ($i = 0; $i < 3; $i++) {
             $this->post(route('phone.send'), ['phone' => '+971509876543'])->assertRedirect();
@@ -135,26 +135,45 @@ class AccountSafetyTest extends TestCase
     public function test_send_failure_exposes_no_provider_details_and_preserves_verified_phone(): void
     {
         $mock = $this->verification();
-        $mock->shouldReceive('send')->once()->andThrow(new \RuntimeException('private-provider-details'));
+        $mock->shouldReceive('send')->with('+971509876543', false)->once()->andThrow(new \RuntimeException('private-provider-details'));
         Log::shouldReceive('error')->once()->with('Phone verification send failed.', [
             'exception_type' => \RuntimeException::class,
         ]);
         $user = $this->user();
         $this->actingAs($user)->post(route('phone.send'), ['phone' => '+971509876543'])
-            ->assertSessionHasErrors(['phone' => 'Unable to send a verification code. Please try again later.']);
+            ->assertSessionHasErrors(['phone' => 'Unable to send the confirmation code by WhatsApp or email. Please try again later.']);
         $this->assertSame('+971501234567', $user->fresh()->phone);
         $this->assertNotNull($user->fresh()->phone_verified_at);
     }
 
     public function test_successful_verification_marks_phone_verified(): void
     {
-        $mock = $this->verification();
-        $mock->shouldReceive('approved')->with('+971501234567', '123456')->once()->andReturn(true);
         $user = $this->user();
-        $user->forceFill(['phone_verified_at' => null])->save();
+
+        $user->forceFill([
+            'phone_verified_at' => null,
+            'phone_confirmation_method' => null,
+        ])->save();
+
+        $mock = $this->verification();
+
+        $mock->shouldReceive('approved')
+            ->with('+971501234567', '123456')
+            ->once()
+            ->andReturnUsing(function () use ($user): bool {
+                $user->forceFill([
+                    'phone_verified_at' => now(),
+                    'phone_confirmation_method' => 'email',
+                ])->save();
+
+                return true;
+            });
+
         $this->actingAs($user)->post(route('phone.check'), ['code' => '123456'])
             ->assertRedirect(route('profile.show'));
+
         $this->assertNotNull($user->fresh()->phone_verified_at);
+        $this->assertSame('email', $user->fresh()->phone_confirmation_method);
     }
 
     public function test_check_failure_exposes_no_provider_details(): void
@@ -165,6 +184,6 @@ class AccountSafetyTest extends TestCase
             'exception_type' => \RuntimeException::class,
         ]);
         $this->actingAs($this->user())->post(route('phone.check'), ['code' => '123456'])
-            ->assertSessionHasErrors(['code' => 'Verification failed. Please try again.']);
+            ->assertSessionHasErrors(['code' => 'Confirmation failed. Please try again.']);
     }
 }

@@ -8,11 +8,11 @@
     */
 
     $labels = [
-        'title' => $isArabic ? 'تأكيد رقم الهاتف' : 'Verify your phone number',
+        'title' => $isArabic ? 'تأكيد بيانات رقم الهاتف' : 'Confirm your phone contact details',
 
         'subtitle' => $isArabic
-            ? 'سنرسل رمز تحقق مكوّنًا من 6 أرقام إلى رقم هاتفك عبر رسالة نصية.'
-            : 'We will send a 6-digit verification code to your phone by SMS.',
+            ? 'اختر استلام رمز التأكيد عبر واتساب بعد الموافقة، أو استخدم بريدك الإلكتروني الموثّق كبديل.'
+            : 'Choose WhatsApp for your confirmation code by opting in below, or use your verified email as the alternative.',
 
         'phone' => $isArabic ? 'رقم الهاتف' : 'Phone number',
 
@@ -25,12 +25,12 @@
         'code_title' => $isArabic ? 'أدخل رمز التحقق' : 'Enter verification code',
 
         'code_help' => $isArabic
-            ? 'أدخل الرمز المكوّن من 6 أرقام الذي أرسلناه إلى هاتفك.'
-            : 'Enter the 6-digit code we sent to your phone.',
+            ? 'أدخل الرمز المكوّن من 6 أرقام الذي أرسلناه عبر قناة الاستلام المحددة.'
+            : 'Enter the 6-digit code sent using your selected delivery channel.',
 
         'code' => $isArabic ? 'رمز التحقق' : 'Verification code',
 
-        'verify' => $isArabic ? 'تأكيد رقم الهاتف' : 'Verify phone number',
+        'verify' => $isArabic ? 'تأكيد بيانات الرقم' : 'Confirm contact details',
 
         'resend' => $isArabic ? 'إعادة إرسال الرمز' : 'Resend code',
 
@@ -43,17 +43,17 @@
         'error_title' => $isArabic ? 'تعذر إكمال العملية' : 'Something went wrong',
 
         'verification_sent' => $isArabic
-            ? 'تم إرسال رمز التحقق إلى رقم هاتفك.'
-            : 'A verification code has been sent to your phone.',
+            ? 'تحقق من واتساب أو بريدك الإلكتروني وفق قناة الإرسال الظاهرة.'
+            : 'Check WhatsApp or your verified email according to the delivery channel shown.',
 
         'secure' => $isArabic
-            ? 'بياناتك محمية ولن نستخدم رقم هاتفك إلا لأغراض التحقق والتواصل المتعلقة بحسابك.'
-            : 'Your information is protected. Your phone number is only used for verification and account-related communication.',
+            ? 'رمز واتساب يؤكد الوصول إلى حساب واتساب المرتبط بالرقم فقط، ولا يثبت ملكية شريحة الهاتف. لن نرسل رسائل تسويقية، ويمكنك اختيار البريد الإلكتروني بدلاً من واتساب.'
+            : 'A WhatsApp code confirms access to the WhatsApp account associated with this number only; it does not prove SIM ownership. No marketing messages will be sent, and email remains available as an alternative.',
     ];
 
     $phone = old('phone', auth()->user()->phone);
-
-    $showCode = session('codeSent') || session('success') || old('code');
+    $whatsappOptedIn = (bool) ($whatsappOptedIn ?? false);
+    $showCode = session('codeSent') || old('code');
 @endphp
 
 <x-guest-layout>
@@ -118,11 +118,16 @@
                             <div class="min-w-0">
 
                                 <p class="font-bold">
-                                    {{ $labels['success'] }}
+                                    {{ session('success', $labels['success']) }}
                                 </p>
 
                                 <p class="mt-1 text-sm leading-5 opacity-80">
                                     {{ $labels['verification_sent'] }}
+                                    @if (session('codeChannel') === 'whatsapp')
+                                        <strong>WhatsApp</strong>
+                                    @else
+                                        <strong dir="ltr" class="whitespace-nowrap">{{ $maskedEmail }}</strong>
+                                    @endif
                                 </p>
 
                             </div>
@@ -199,6 +204,16 @@
                                 {{ $labels['phone_help'] }}
                             </p>
 
+                            <label for="whatsapp_consent" class="mt-4 flex cursor-pointer items-start gap-3 rounded-2xl border border-green-200 bg-green-50/70 p-4 text-sm text-gray-800 dark:border-green-900/50 dark:bg-green-950/20 dark:text-gray-200">
+                                <input id="whatsapp_consent" type="checkbox" name="whatsapp_consent" value="1"
+                                    @checked((string) old('whatsapp_consent', $whatsappOptedIn ? '1' : '') === '1')
+                                    class="mt-0.5 rounded border-gray-300 text-green-600 shadow-sm focus:ring-green-500">
+                                <span>
+                                    <span class="block font-bold">{{ $isArabic ? 'أوافق على استلام رموز التأكيد عبر واتساب لهذا الرقم' : 'I agree to receive verification codes on WhatsApp for this number' }}</span>
+                                    <span class="mt-1 block text-xs leading-5 text-gray-600 dark:text-gray-400">{{ $isArabic ? 'رموز أمان وتأكيد فقط، دون رسائل تسويقية. عند إلغاء الاختيار سنرسل الرمز إلى بريدك الإلكتروني الموثّق.' : 'Security and verification codes only, never marketing. When unchecked, the code is sent to your verified email address.' }}</span>
+                                </span>
+                            </label>
+
                         </div>
 
 
@@ -253,6 +268,9 @@
                                 <p class="mt-1 text-sm leading-6 text-gray-500 dark:text-gray-400">
                                     {{ $labels['code_help'] }}
                                 </p>
+                                <p class="mt-2 text-xs font-semibold text-orange-700 dark:text-orange-300" dir="ltr">
+                                    {{ session('codeChannel') === 'whatsapp' ? 'WhatsApp' : $maskedEmail }}
+                                </p>
 
                             </div>
 
@@ -304,6 +322,9 @@
                                     @csrf
 
                                     <input type="hidden" name="phone" value="{{ $phone }}">
+                                    @if ($whatsappOptedIn)
+                                        <input type="hidden" name="whatsapp_consent" value="1">
+                                    @endif
 
                                     <button type="submit"
                                         class="text-sm font-bold text-orange-600 transition hover:text-orange-700 hover:underline dark:text-orange-400 dark:hover:text-orange-300">

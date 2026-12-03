@@ -26,7 +26,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        // Separate account and IP budgets limit SMS spending and verification attempts.
+        // Separate account and IP budgets limit email-code delivery and verification attempts.
         RateLimiter::for('phone-send', fn (Request $request) => [
             Limit::perMinute(3)->by('phone-send-user:'.$request->user()->id),
             Limit::perHour(10)->by('phone-send-hour:'.$request->user()->id),
@@ -57,6 +57,16 @@ class AppServiceProvider extends ServiceProvider
         ]);
 
         RateLimiter::for('mobile-checkout', fn (Request $request) => Limit::perMinute(10)->by('mobile-checkout:'.$request->user()->id));
+        RateLimiter::for('mobile-post-create', fn (Request $request) => [
+            Limit::perMinute(3)->by('mobile-post-create-user:'.$request->user()->id),
+            Limit::perHour(10)->by('mobile-post-create-hour:'.$request->user()->id),
+            Limit::perMinute(10)->by('mobile-post-create-ip:'.$request->ip()),
+        ]);
+        RateLimiter::for('mobile-post-comment', fn (Request $request) => [
+            Limit::perMinute(10)->by('mobile-post-comment-user:'.$request->user()->id),
+            Limit::perHour(60)->by('mobile-post-comment-hour:'.$request->user()->id),
+            Limit::perMinute(30)->by('mobile-post-comment-ip:'.$request->ip()),
+        ]);
 
         Cashier::useSubscriptionModel(Subscription::class);
         Shop::observe(ShopObserver::class);

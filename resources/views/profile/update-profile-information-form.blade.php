@@ -77,46 +77,37 @@
             @if (is_null(auth()->user()->phone_verified_at))
                 <div class="mt-4 rounded-lg border border-red-200 bg-red-50 p-4">
                     <div class="flex items-center gap-3">
-
-                        <span class="text-red-600 text-xl">
-                            ⚠️
-                        </span>
-
+                        <span class="text-red-600 text-xl">⚠️</span>
                         <div>
-                            <h3 class="font-semibold text-red-800">
-                                Phone not Verified
-                            </h3>
-
-                            <p class="text-sm text-red-700 mt-1">
-                                Please verify your phone number to secure your account and unlock seller features.
+                            <h3 class="font-semibold text-red-800">Phone contact details not confirmed</h3>
+                            <p class="mt-1 text-sm text-red-700">
+                                Confirm these details using your verified account email to unlock seller features.
+                                This process does not prove ownership of the phone number.
                             </p>
-
                             <a href="{{ route('phone.verify') }}"
-                                class="inline-block mt-3 px-4 py-2 rounded-lg bg-red-600 text-white text-sm font-semibold hover:bg-red-700">
-                                Verify Phone Now
+                                class="mt-3 inline-block rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700">
+                                Confirm Details by Email
                             </a>
                         </div>
-
                     </div>
                 </div>
             @else
                 <div class="mt-4 rounded-lg border border-green-200 bg-green-50 p-4">
                     <div class="flex items-center gap-3">
-
-                        <span class="text-green-600 text-xl">
-                            ✅
-                        </span>
-
+                        <span class="text-green-600 text-xl">✅</span>
                         <div>
-                            <h3 class="font-semibold text-green-800">
-                                Phone Verified
-                            </h3>
-
-                            <p class="text-sm text-green-700 mt-1">
-                                Your phone number is verified.
-                            </p>
+                            @if (auth()->user()->phone_confirmation_method === 'email')
+                                <h3 class="font-semibold text-green-800">Contact details confirmed by email</h3>
+                                <p class="mt-1 text-sm text-green-700">
+                                    Access to your verified email was confirmed. Ownership of the phone number was not verified.
+                                </p>
+                            @elseif (auth()->user()->phone_confirmation_method === 'legacy_sms')
+                                <h3 class="font-semibold text-green-800">Previously verified by SMS</h3>
+                                <p class="mt-1 text-sm text-green-700">This is an existing confirmation from the previous SMS verification flow.</p>
+                            @else
+                                <h3 class="font-semibold text-green-800">Contact details confirmed</h3>
+                            @endif
                         </div>
-
                     </div>
                 </div>
             @endif

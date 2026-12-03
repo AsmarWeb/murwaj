@@ -35,12 +35,6 @@ return [
         ],
     ],
 
-    'twilio' => [
-        'sid' => env('TWILIO_SID'),
-        'token' => env('TWILIO_AUTH_TOKEN'),
-        'verify_sid' => env('TWILIO_VERIFY_SID'),
-    ],
-
     'stripe' => [
         'key' => env('STRIPE_KEY'),
         'secret' => env('STRIPE_SECRET'),
@@ -56,6 +50,15 @@ return [
         'client_id' => env('FACEBOOK_CLIENT_ID'),
         'client_secret' => env('FACEBOOK_CLIENT_SECRET'),
         'redirect' => env('FACEBOOK_REDIRECT_URI'),
+    ],
+
+    'whatsapp' => [
+        'cloud_api_enabled' => env('WHATSAPP_CLOUD_ENABLED', false),
+        'graph_version' => env('WHATSAPP_GRAPH_VERSION', 'v27.0'),
+        'phone_number_id' => env('WHATSAPP_PHONE_NUMBER_ID'),
+        'access_token' => env('WHATSAPP_ACCESS_TOKEN'),
+        'auth_template' => env('WHATSAPP_AUTH_TEMPLATE', 'murwaj_phone_verification'),
+        'auth_template_language' => env('WHATSAPP_AUTH_TEMPLATE_LANGUAGE', 'en_US'),
     ],
 
 ];

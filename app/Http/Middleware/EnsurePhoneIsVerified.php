@@ -22,10 +22,13 @@ class EnsurePhoneIsVerified
         }
 
         if (! $user->phone_verified_at) {
+            $message = app()->getLocale() === 'ar'
+                ? 'يرجى تأكيد بيانات رقم الهاتف عبر بريدك الإلكتروني الموثّق قبل المتابعة.'
+                : 'Please confirm your phone contact details using your verified email address before continuing.';
 
             return redirect()
                 ->route('profile.show')
-                ->with('error', 'Please verify your phone number before continuing.');
+                ->with('error', $message);
         }
 
         return $next($request);

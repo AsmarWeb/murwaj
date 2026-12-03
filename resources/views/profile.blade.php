@@ -285,7 +285,7 @@ text-black
 font-bold
 ">
 
-                                        📱 Verify Phone
+                                        📧 Confirm Phone Details
 
                                     </a>
                                 @endif
@@ -390,7 +390,7 @@ mb-5
                                 <div class="flex justify-between">
 
                                     <span>
-                                        Phone Verified
+                                        Phone Contact Details Confirmed
                                     </span>
 
 

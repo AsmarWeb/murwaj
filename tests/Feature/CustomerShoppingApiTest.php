@@ -255,9 +255,11 @@ class CustomerShoppingApiTest extends TestCase
             ->assertJsonPath('data.status_label', 'في الطريق')->assertJsonPath('data.tracking_number', 'TEST_TRACKING')
             ->assertJsonPath('data.tracking_url', 'https://track.example.test/order/token')->assertHeader('Referrer-Policy', 'no-referrer');
         $response = $this->api('GET', '/orders/'.$order->id)->assertOk()->assertJsonPath('data.delivery.status_label', 'In transit');
-        foreach (['PRIVATE_RASLO_KEY', 'PRIVATE_WEBHOOK_SECRET', 'PRIVATE_SHIPMENT_PAYLOAD', 'PRIVATE_INTERNAL_ERROR', '22.00'] as $secret) {
+        foreach (['PRIVATE_RASLO_KEY', 'PRIVATE_WEBHOOK_SECRET', 'PRIVATE_SHIPMENT_PAYLOAD', 'PRIVATE_INTERNAL_ERROR'] as $secret) {
             $response->assertDontSee($secret);
         }
+
+        $response->assertJsonMissingPath('data.delivery.delivery_fee');
         $shipment->update(['tracking_url' => 'https://untrusted.example.test/token', 'delivery_status' => 'delivered']);
         $this->api('GET', '/orders/'.$order->id.'/delivery')->assertJsonPath('data.tracking_url', null)->assertJsonPath('data.status', 'delivered');
         $this->assertSame('processing', $order->fresh()->status);

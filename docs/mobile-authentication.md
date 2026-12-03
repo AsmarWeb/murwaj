@@ -1,6 +1,6 @@
 # Native mobile authentication
 
-This is the Laravel foundation for an Android/iOS Expo client, not a completed mobile application. It uses the existing Sanctum token table and Fortify account/password/2FA rules. No schema migration, dependency upgrade, .env edit or APP_KEY change is needed.
+This is the Laravel foundation for an Android/iOS Expo client, not a completed mobile application. It uses the existing Sanctum token table and Fortify account/password/2FA rules. The email-based phone-contact confirmation feature also adds a migration for its confirmation method and one-time email codes.
 
 ## Contract
 
@@ -33,7 +33,7 @@ Email input is trimmed and lowercased. Login uses email, not username/social-pro
 Login/register responses use:
 
 ```json
-{"data":{"access_token":"TOKEN_RETURNED_ONCE","token_type":"Bearer","expires_at":"2026-11-25T10:00:00.000000Z","user":{"id":1,"name":"Example Buyer","username":"example-buyer","email":"buyer@example.test","phone":null,"email_verified":false,"phone_verified":false,"two_factor_enabled":false,"profile_photo_url":"https://example.test/avatar.png"}}}
+{"data":{"access_token":"TOKEN_RETURNED_ONCE","token_type":"Bearer","expires_at":"2026-11-25T10:00:00.000000Z","user":{"id":1,"name":"Example Buyer","username":"example-buyer","email":"buyer@example.test","phone":null,"email_verified":false,"phone_contact_confirmed":false,"phone_confirmation_method":null,"phone_verified":false,"two_factor_enabled":false,"profile_photo_url":"https://example.test/avatar.png"}}}
 ```
 
 Registration also returns `verification_notification_sent`. If notification delivery fails, the created account/token remain usable and this flag is false; retry via the authenticated resend route. No registration event is re-emitted on resend.
@@ -56,7 +56,7 @@ The legacy `/api/user` keeps its root-level JSON shape and existing Sanctum acce
 
 ## Verification and recovery boundaries
 
-Email verification still uses the current signed website link and may require signing in on the website. Native deep-link verification, password-reset API, social login and phone-verification API are separate work. Until implemented, the mobile UI should open the existing website flow. An unverified token can inspect its own account and manage its devices; it does not bypass existing verification requirements.
+Email verification still uses the current signed website link and may require signing in on the website. The `phone_contact_confirmed` and `phone_confirmation_method` fields describe the platform's phone-contact confirmation state. For `email`, the user has confirmed access to the verified account email only; this does not establish ownership of the phone number. The old `phone_verified` field remains as a deprecated compatibility alias and must not be interpreted as proof of phone ownership. Existing records confirmed through Twilio are identified as `legacy_sms`. Native deep-link verification, password-reset API, social login and phone-confirmation API are separate work. Until implemented, the mobile UI should open the existing website flow. An unverified token can inspect its own account and manage its devices; it does not bypass existing verification requirements.
 
 ## Rate limits
 
@@ -76,3 +76,22 @@ For Expo web/other first-party browser clients, retain the separate cookie/CSRF 
 ## Applying
 
 The installer applies source/tests/docs and creates a local branch/commit. It runs no migrations, account requests, notifications, dependency installers, deployment or runtime cache commands. Existing route caches must be rebuilt during an authorized application update before new endpoints appear. The current personal_access_tokens table must already exist from the project's existing migrations.
+
+## WhatsApp Cloud API phone confirmation
+
+Phone confirmation can use an approved Meta WhatsApp Authentication template as the preferred channel after the user explicitly opts in for the exact phone number. If WhatsApp is disabled, misconfigured, or Meta rejects the send request, the same one-time code is sent to the account's verified email address. The challenge stores only a password hash, expires after 10 minutes, allows at most five attempts, and is consumed after successful confirmation.
+
+Configure these variables in the deployment environment (never commit real credentials):
+
+```dotenv
+WHATSAPP_CLOUD_ENABLED=false
+WHATSAPP_GRAPH_VERSION=v27.0
+WHATSAPP_PHONE_NUMBER_ID=
+WHATSAPP_ACCESS_TOKEN=
+WHATSAPP_AUTH_TEMPLATE=murwaj_phone_verification
+WHATSAPP_AUTH_TEMPLATE_LANGUAGE=en_US
+```
+
+Before enabling the integration, create and obtain approval for an Authentication template with a Copy code OTP button, then configure the matching template name and language. The implementation expects the template's body code parameter and copy-code button parameter. A successful API acceptance is not a delivery receipt; automatic email fallback for later undelivered messages requires a Meta status webhook.
+
+WhatsApp consent is stored with the phone number and cleared when that number changes. A WhatsApp OTP confirms access to the WhatsApp account reached at that number; it does not independently prove current SIM ownership or legal identity. For sensitive recovery flows, follow Meta's account-binding and identity-change recommendations before relying on WhatsApp as the sole factor.

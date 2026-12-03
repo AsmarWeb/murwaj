@@ -12,7 +12,11 @@ class AuthUserResource extends JsonResource
         return [
             'id' => $this->id, 'name' => $this->name, 'username' => $this->username,
             'email' => $this->email, 'phone' => $this->phone,
-            'email_verified' => $this->hasVerifiedEmail(), 'phone_verified' => $this->hasVerifiedPhone(),
+            'email_verified' => $this->hasVerifiedEmail(),
+            'phone_contact_confirmed' => $this->hasVerifiedPhone(),
+            'phone_confirmation_method' => $this->phone_confirmation_method,
+            // Backwards-compatible alias; this is not a claim of phone-number ownership.
+            'phone_verified' => $this->hasVerifiedPhone(),
             'two_factor_enabled' => $this->hasEnabledTwoFactorAuthentication(),
             'profile_photo_url' => $this->profile_photo_url,
         ];
