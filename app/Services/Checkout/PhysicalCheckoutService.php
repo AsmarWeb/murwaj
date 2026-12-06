@@ -14,6 +14,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Ramsey\Uuid\Uuid;
 use RuntimeException;
+use Stripe\Exception\ApiConnectionException;
 
 class PhysicalCheckoutService
 {
@@ -153,6 +154,34 @@ class PhysicalCheckoutService
         return $mobileToken ? $this->mobileResult($order) : $this->resume($order);
     }
 
+    /**
+     * Recover an existing legacy mobile Stripe attempt only. This method deliberately
+     * never creates an order, reserves inventory, or calls Stripe for a new purchase.
+     * Locking the buyer row serializes this lookup against an older create request that
+     * may still be committing after its mobile response was lost.
+     */
+    public function recoverMobile(User $user, int $shopId, array $address, string $mobileKey): ?array
+    {
+        $mobileToken = Uuid::uuid5(Uuid::NAMESPACE_URL, 'murwaj:mobile:'.$user->id.':'.$mobileKey)->toString();
+        $requestAddress = $address;
+        ksort($requestAddress);
+        $requestHash = hash('sha256', json_encode([$shopId, $requestAddress], JSON_THROW_ON_ERROR));
+
+        $existing = DB::transaction(function () use ($user, $mobileToken, $requestHash) {
+            User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+            $order = $user->orders()->where('checkout_token', $mobileToken)->lockForUpdate()->first();
+            if (! $order) {
+                return null;
+            }
+
+            $this->assertMobileRequest($order, $requestHash);
+
+            return $order;
+        }, 3);
+
+        return $existing ? $this->mobileResult($existing) : null;
+    }
+
     private function assertMobileRequest(Order $order, string $hash): void
     {
         abort_unless(($order->checkout_payload['metadata']['client_channel'] ?? null) === 'mobile_v1'
@@ -178,9 +207,15 @@ class PhysicalCheckoutService
         if (! $order->stripe_checkout_session_id && $order->checkout_expires_at->isPast()) {
             throw ValidationException::withMessages(['cart' => 'This payment attempt needs support reconciliation. Do not submit another payment.']);
         }
-        $session = $order->stripe_checkout_session_id
-            ? $this->gateway->retrieve($order->stripe_checkout_session_id)
-            : $this->gateway->create($order->checkout_payload, 'mj-physical-'.$order->checkout_token);
+        if ($order->stripe_checkout_session_id) {
+            $session = $this->gateway->retrieve($order->stripe_checkout_session_id);
+        } else {
+            try {
+                $session = $this->gateway->create($order->checkout_payload, 'mj-physical-'.$order->checkout_token);
+            } catch (ApiConnectionException) {
+                throw ApiConnectionException::factory('Payment provider is temporarily unavailable.');
+            }
+        }
         $this->acceptSession($order, $session);
         $this->synchronize($session);
         if (($session['status'] ?? null) !== 'open' || empty($session['url'])) {

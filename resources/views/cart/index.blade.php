@@ -40,7 +40,7 @@
 
         'sold_by' => $isArabic ? 'يباع بواسطة' : 'Sold by',
 
-        'contact_shop' => $isArabic ? 'تواصل مع المتجر' : 'Contact Shop',
+        'contact_shop' => $isArabic ? 'إرسال الطلب عبر واتساب' : 'Request via WhatsApp',
 
         // Product
         'each' => $isArabic ? 'للقطعة' : 'each',
@@ -351,15 +351,15 @@
 
 
                                         @if ($shop->allow_whatsapp && $shop->whatsapp)
-                                            <a href="https://wa.me/{{ preg_replace('/\D/', '', $shop->whatsapp) }}"
-                                                target="_blank" rel="noopener noreferrer"
-                                                class="inline-flex items-center justify-center gap-2 rounded-xl bg-green-500 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-green-600">
-
+                                            <a href="{{ route('cart.whatsapp-checkout.create', $shop) }}"
+                                                class="inline-flex items-center justify-center gap-2 rounded-xl bg-green-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-green-700">
                                                 <span>💬</span>
-
                                                 {{ $labels['contact_shop'] }}
-
                                             </a>
+                                        @else
+                                            <span class="text-sm font-semibold text-gray-500 dark:text-gray-400">
+                                                {{ $isArabic ? 'طلبات WhatsApp غير مفعّلة لهذا المتجر.' : 'WhatsApp ordering is not enabled for this store.' }}
+                                            </span>
                                         @endif
 
                                     </div>
@@ -624,7 +624,7 @@
 
                                         <span class="font-semibold text-green-600">
 
-                                            {{ $labels['calculated_checkout'] }}
+                                            {{ $isArabic ? 'تُناقش رسوم الشحن مع المتجر عبر WhatsApp' : 'Shipping fees are discussed with the store via WhatsApp' }}
 
                                         </span>
 
@@ -665,17 +665,19 @@
                                 </div>
 
 
-                                {{-- CHECKOUT --}}
+                                {{-- PHYSICAL PRODUCT REQUESTS --}}
+
+                                <div class="mt-6 rounded-2xl border border-green-200 bg-green-50 p-4 text-sm leading-6 text-green-900 dark:border-green-900/60 dark:bg-green-950/30 dark:text-green-100">
+                                    {{ $isArabic
+                                        ? 'أرسل طلب كل متجر على حدة عبر WhatsApp من بطاقة المتجر. تبقى سلتك محفوظة، وتُناقش رسوم الشحن مع المتجر قبل التأكيد.'
+                                        : 'Send a separate WhatsApp request from each store card. Your basket stays saved, and shipping fees are discussed with the store before you confirm.' }}
+                                </div>
 
                                 <a href="{{ route('checkout') }}"
-                                    class="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-orange-500 to-red-500 px-6 py-4 text-center font-bold text-white shadow-lg shadow-orange-500/20 transition hover:from-orange-600 hover:to-red-600 hover:shadow-orange-500/30">
-
-                                    {{ $labels['proceed_checkout'] }}
-
-                                    <span>
-                                        {{ $isArabic ? '←' : '→' }}
-                                    </span>
-
+                                    class="mt-3 flex w-full items-center justify-center rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 text-sm font-semibold text-orange-800 transition hover:bg-orange-100 dark:border-orange-900/60 dark:bg-orange-950/30 dark:text-orange-200 dark:hover:bg-orange-950/50">
+                                    {{ $isArabic
+                                        ? 'استعادة محاولة دفع قديمة عبر Stripe'
+                                        : 'Recover a previous Stripe payment' }}
                                 </a>
 
 

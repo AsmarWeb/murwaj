@@ -57,6 +57,7 @@ use App\Http\Controllers\SubscriptionController;
 use App\Http\Controllers\SupplierDashboardController;
 use App\Http\Controllers\SupplierInvitationController;
 use App\Http\Controllers\User\EditController;
+use App\Http\Controllers\WebWhatsAppCartCheckoutController;
 use App\Http\Controllers\WishlistController;
 use App\Livewire\Admin\Listing\CreateComponent;
 use Illuminate\Support\Facades\Route;
@@ -271,6 +272,12 @@ Route::middleware('auth')->group(function () {
 });
 
 Route::middleware('auth')->group(function () {
+
+    Route::get('/cart/whatsapp-checkout/{shop}', [WebWhatsAppCartCheckoutController::class, 'create'])
+        ->whereNumber('shop')->name('cart.whatsapp-checkout.create');
+
+    Route::post('/cart/whatsapp-checkout/{shop}', [WebWhatsAppCartCheckoutController::class, 'store'])
+        ->whereNumber('shop')->middleware('throttle:10,1')->name('cart.whatsapp-checkout.store');
 
     Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
 

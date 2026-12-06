@@ -87,7 +87,7 @@ class CustomerShoppingApiTest extends TestCase
     public function test_all_customer_routes_require_real_mobile_bearer_tokens(): void
     {
         foreach ([['GET', '/cart'], ['POST', '/cart/items'], ['PATCH', '/cart/items/1'],
-            ['DELETE', '/cart/items/1'], ['DELETE', '/cart'], ['GET', '/orders'],
+            ['DELETE', '/cart/items/1'], ['DELETE', '/cart'], ['POST', '/cart/whatsapp-checkout'], ['GET', '/orders'],
             ['GET', '/orders/1'], ['GET', '/orders/1/delivery']] as [$method, $path]) {
             $this->api($method, $path, token: 'invalid')->assertUnauthorized();
         }

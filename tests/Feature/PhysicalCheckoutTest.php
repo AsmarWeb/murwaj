@@ -114,7 +114,7 @@ class PhysicalCheckoutTest extends TestCase
     {
         $listing = $this->listing();
         $this->cart($listing);
-        $this->actingAs($this->buyer)->get('/checkout')->assertOk()->assertSee('recipient_phone')->assertSee('shop_id');
+        $this->actingAs($this->buyer)->get('/checkout')->assertOk()->assertSee('Recover a previous payment')->assertDontSee('recipient_phone')->assertDontSee('checkout.store');
         $this->assertDatabaseCount('orders', 0);
         $this->assertSame(0, $this->creates);
     }
@@ -123,26 +123,27 @@ class PhysicalCheckoutTest extends TestCase
     {
         $listing = $this->listing();
         $this->cart($listing);
-        $this->actingAs($this->buyer)->postJson('/checkout', ['shop_id' => $listing->shop_id])
-            ->assertUnprocessable()->assertJsonValidationErrors(['recipient_name', 'recipient_phone', 'emirate', 'address_line', 'building']);
+        $this->actingAs($this->buyer)->postJson('/checkout', ['shop_id' => $listing->shop_id] + $this->address())
+            ->assertStatus(410)->assertJsonPath('code', 'WHATSAPP_CHECKOUT_REQUIRED');
         $this->assertDatabaseCount('orders', 0);
     }
 
     public function test_checkout_uses_live_prices_and_persists_encrypted_address_and_exact_fils(): void
     {
         $listing = $this->listing();
-        $this->cart($listing);
+        $cart = $this->cart($listing);
         $data = $this->address();
         unset($data['country']);
-        $data['recipient_phone'] = '٠٥٠ ١٢٣ ٤٥٦٧';
-        $this->actingAs($this->buyer)->post('/checkout', ['shop_id' => $listing->shop_id] + $data)->assertRedirect('https://checkout.stripe.com/c/pay/test');
-        $order = Order::firstOrFail();
-        $this->assertSame('24.70', $order->total);
-        $this->assertSame('+971501234567', $order->shipping_address['recipient_phone']);
-        $this->assertSame('dubai', $order->shipping_address['emirate']);
-        $this->assertStringNotContainsString('Test Recipient', DB::table('orders')->value('shipping_address'));
-        $this->assertSame(8, $listing->fresh()->quantity);
-        $this->assertSame(1235, $order->checkout_payload['line_items'][0]['price_data']['unit_amount']);
+
+        $this->actingAs($this->buyer)
+            ->postJson('/checkout', ['shop_id' => $listing->shop_id] + $data)
+            ->assertStatus(410)
+            ->assertJsonPath('code', 'WHATSAPP_CHECKOUT_REQUIRED');
+
+        $this->assertDatabaseCount('orders', 0);
+        $this->assertSame(0, $this->creates);
+        $this->assertSame(10, $listing->fresh()->quantity);
+        $this->assertNotNull($cart->fresh());
     }
 
     public function test_repeat_checkout_reuses_order_session_and_stock_reservation(): void
@@ -288,7 +289,7 @@ class PhysicalCheckoutTest extends TestCase
         $this->buyer = User::factory()->create();
         $data = $this->address();
         unset($data['country']);
-        $this->actingAs($this->buyer)->postJson('/checkout', ['shop_id' => $listing->shop_id] + $data)->assertUnprocessable()->assertJsonValidationErrors('cart');
+        $this->actingAs($this->buyer)->postJson('/checkout', ['shop_id' => $listing->shop_id] + $data)->assertStatus(410)->assertJsonPath('code', 'WHATSAPP_CHECKOUT_REQUIRED');
         $this->assertDatabaseCount('orders', 0);
     }
 
@@ -485,7 +486,7 @@ class PhysicalCheckoutTest extends TestCase
         $listing = $this->listing(['shipping_method' => 'Raslo']);
         $this->cart($listing);
         $this->actingAs($this->buyer)->postJson('/checkout', ['shop_id' => $listing->shop_id] + $this->address())
-            ->assertUnprocessable()->assertJsonValidationErrors('cart');
+            ->assertStatus(410)->assertJsonPath('code', 'WHATSAPP_CHECKOUT_REQUIRED');
         $this->assertDatabaseCount('orders', 0);
         $this->assertSame(0, $this->creates);
         $this->assertSame(10, $listing->fresh()->quantity);
@@ -498,7 +499,7 @@ class PhysicalCheckoutTest extends TestCase
         $this->cart($listing);
         $this->cart($pickup);
         $this->actingAs($this->buyer)->postJson('/checkout', ['shop_id' => $listing->shop_id] + $this->address())
-            ->assertUnprocessable()->assertJsonValidationErrors('cart');
+            ->assertStatus(410)->assertJsonPath('code', 'WHATSAPP_CHECKOUT_REQUIRED');
         $this->assertDatabaseCount('orders', 0);
         $this->assertSame(0, $this->creates);
         $this->assertSame(10, $listing->fresh()->quantity);
@@ -557,19 +558,22 @@ class PhysicalCheckoutTest extends TestCase
         $this->cart($listing);
         foreach (['ar', 'en'] as $locale) {
             app()->setLocale($locale);
-            $this->actingAs($this->buyer)->withSession(['locale' => $locale])->get('/checkout')->assertOk()->assertSee('autocomplete="shipping tel"', false)
-                ->assertSee('for="address_line"', false)->assertSee($locale === 'ar' ? 'إلى أين نوصّل طلبك؟' : 'Where shall we deliver?');
+            $page = $this->actingAs($this->buyer)->withSession(['locale' => $locale])->get('/checkout')->assertOk();
+            $page->assertSee($locale === 'ar' ? 'استعادة عملية دفع سابقة' : 'Recover a previous payment');
+            $page->assertDontSee('recipient_phone');
         }
         $this->postJson('/checkout', ['shop_id' => $listing->shop_id, 'address_line' => 'x'] + $this->address())
-            ->assertUnprocessable()->assertJsonValidationErrors('address_line');
+            ->assertStatus(410)->assertJsonPath('code', 'WHATSAPP_CHECKOUT_REQUIRED');
         $this->assertDatabaseCount('orders', 0);
+        $this->assertSame(10, $listing->fresh()->quantity);
     }
 
     public function test_invalid_price_renders_unavailable_store_instead_of_breaking_address_page(): void
     {
         $listing = $this->listing(['price' => '-1.00']);
         $this->cart($listing);
-        $this->actingAs($this->buyer)->get('/checkout')->assertOk()->assertSee('Checkout is unavailable for this store.');
+        $this->actingAs($this->buyer)->get('/checkout')->assertOk()
+            ->assertSee('Recover a previous payment')->assertDontSee('recipient_phone');
         $this->assertDatabaseCount('orders', 0);
     }
 
@@ -590,7 +594,8 @@ class PhysicalCheckoutTest extends TestCase
                 'payment_status' => 'pending', 'status' => 'pending', 'inventory_reserved' => true, 'total' => '1.00']);
         }
         $this->cart($listing);
-        $this->actingAs($this->buyer)->post(route('checkout.store'), $this->address()+['shop_id' => $shop->id])->assertSessionHasErrors('cart');
+        $this->actingAs($this->buyer)->post(route('checkout.store'), $this->address()+['shop_id' => $shop->id])
+            ->assertRedirect(route('cart.index'))->assertSessionHas('error');
         $this->assertSame(0, $this->creates);
         $this->assertSame(20, $listing->fresh()->quantity);
         Order::where('order_number', 'QUOTA-0')->update(['inventory_reserved' => false, 'payment_status' => 'failed', 'status' => 'cancelled']);

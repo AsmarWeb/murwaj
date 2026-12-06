@@ -81,7 +81,16 @@ class CustomerCartController extends Controller
                     'image_url' => PublicFields::media($listing->image, 'products/'),
                     'currency' => $listing->currency, 'quantity_in_stock' => (int) $listing->quantity,
                     'shipping_method' => $listing->shipping_method,
-                    'shop' => ['id' => $listing->shop->id, 'name' => $listing->shop->name, 'slug' => $listing->shop->slug]] : null];
+                    'delivery_days' => $listing->delivery_days === null ? null : (int) $listing->delivery_days,
+                    'shop' => [
+                        'id' => $listing->shop->id,
+                        'name' => $listing->shop->name,
+                        'name_ar' => $listing->shop->name_ar,
+                        'slug' => $listing->shop->slug,
+                        // The phone number is returned only by the validated WhatsApp request endpoint.
+                        'whatsapp_enabled' => (bool) $listing->shop->allow_whatsapp
+                            && trim((string) $listing->shop->whatsapp) !== '',
+                    ]] : null];
         });
 
         return response()->json(['data' => ['items' => $rows, 'lines_count' => $rows->count(),

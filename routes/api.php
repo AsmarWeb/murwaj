@@ -5,9 +5,12 @@ use App\Http\Controllers\Api\CustomerCartController;
 use App\Http\Controllers\Api\CustomerOrderController;
 use App\Http\Controllers\Api\ListingController;
 use App\Http\Controllers\Api\MobileAuthController;
-use App\Http\Controllers\Api\MobileConfigController;
 use App\Http\Controllers\Api\MobileCheckoutController;
+use App\Http\Controllers\Api\MobileConfigController;
+use App\Http\Controllers\Api\MobileHomeController;
+use App\Http\Controllers\Api\MobilePostController;
 use App\Http\Controllers\Api\ShopController;
+use App\Http\Controllers\Api\WhatsAppCartCheckoutController;
 use App\Http\Controllers\MobileCheckoutReturnController;
 use App\Http\Middleware\CatalogResponse;
 use App\Http\Middleware\MobileAuthResponse;
@@ -46,24 +49,25 @@ Route::prefix('v1')->name('api.v1.customer.')->middleware([
     MobileAuthResponse::class, 'auth:sanctum', RequireMobileToken::class, 'throttle:mobile-account', MobileLocale::class,
 ])->group(function () {
     Route::middleware('throttle:mobile-checkout')->group(function () {
+        Route::post('/cart/whatsapp-checkout', [WhatsAppCartCheckoutController::class, 'store'])->name('cart.whatsapp-checkout');
         Route::post('/checkout', [MobileCheckoutController::class, 'store'])->name('checkout.store');
         Route::post('/checkout/{order}/resume', [MobileCheckoutController::class, 'resume'])->whereNumber('order')->name('checkout.resume');
         Route::post('/checkout/{order}/refresh', [MobileCheckoutController::class, 'refresh'])->whereNumber('order')->name('checkout.refresh');
         Route::post('/checkout/{order}/cancel', [MobileCheckoutController::class, 'cancel'])->whereNumber('order')->name('checkout.cancel');
     });
     // MOBILE_PRODUCT_REQUESTS_API
-    Route::get('/posts', [\App\Http\Controllers\Api\MobilePostController::class, 'index'])->name('posts.index');
-    Route::post('/posts', [\App\Http\Controllers\Api\MobilePostController::class, 'store'])
+    Route::get('/posts', [MobilePostController::class, 'index'])->name('posts.index');
+    Route::post('/posts', [MobilePostController::class, 'store'])
         ->middleware('throttle:mobile-post-create')->name('posts.store');
-    Route::get('/posts/{post}/comments', [\App\Http\Controllers\Api\MobilePostController::class, 'comments'])
+    Route::get('/posts/{post}/comments', [MobilePostController::class, 'comments'])
         ->whereNumber('post')->name('posts.comments.index');
-    Route::post('/posts/{post}/comments', [\App\Http\Controllers\Api\MobilePostController::class, 'storeComment'])
+    Route::post('/posts/{post}/comments', [MobilePostController::class, 'storeComment'])
         ->whereNumber('post')->middleware('throttle:mobile-post-comment')->name('posts.comments.store');
-    Route::post('/posts/{post}/like', [\App\Http\Controllers\Api\MobilePostController::class, 'toggleLike'])
+    Route::post('/posts/{post}/like', [MobilePostController::class, 'toggleLike'])
         ->whereNumber('post')->name('posts.like');
-    Route::delete('/posts/{post}', [\App\Http\Controllers\Api\MobilePostController::class, 'destroy'])
+    Route::delete('/posts/{post}', [MobilePostController::class, 'destroy'])
         ->whereNumber('post')->name('posts.destroy');
-    Route::delete('/comments/{comment}', [\App\Http\Controllers\Api\MobilePostController::class, 'destroyComment'])
+    Route::delete('/comments/{comment}', [MobilePostController::class, 'destroyComment'])
         ->whereNumber('comment')->name('comments.destroy');
 
     Route::get('/cart', [CustomerCartController::class, 'show'])->name('cart.show');
@@ -99,7 +103,7 @@ Route::middleware([CatalogResponse::class, 'throttle:catalog'])
     ->prefix('v1/mobile/home')
     ->name('api.v1.mobile.home.')
     ->group(function () {
-        Route::get('/', [\App\Http\Controllers\Api\MobileHomeController::class, 'show'])
+        Route::get('/', [MobileHomeController::class, 'show'])
             ->name('show');
     });
 
@@ -111,19 +115,19 @@ Route::prefix('v1/admin/mobile/home')
         'throttle:60,1',
     ])
     ->group(function () {
-        Route::get('/preview', [\App\Http\Controllers\Api\MobileHomeController::class, 'preview'])
+        Route::get('/preview', [MobileHomeController::class, 'preview'])
             ->name('preview');
 
-        Route::put('/draft', [\App\Http\Controllers\Api\MobileHomeController::class, 'draft'])
+        Route::put('/draft', [MobileHomeController::class, 'draft'])
             ->name('draft');
 
-        Route::post('/publish', [\App\Http\Controllers\Api\MobileHomeController::class, 'publish'])
+        Route::post('/publish', [MobileHomeController::class, 'publish'])
             ->name('publish');
 
-        Route::get('/revisions', [\App\Http\Controllers\Api\MobileHomeController::class, 'revisions'])
+        Route::get('/revisions', [MobileHomeController::class, 'revisions'])
             ->name('revisions');
 
-        Route::post('/restore/{revision}', [\App\Http\Controllers\Api\MobileHomeController::class, 'restore'])
+        Route::post('/restore/{revision}', [MobileHomeController::class, 'restore'])
             ->whereNumber('revision')
             ->name('restore');
     });

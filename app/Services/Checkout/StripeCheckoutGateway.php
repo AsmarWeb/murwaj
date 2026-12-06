@@ -2,6 +2,7 @@
 
 namespace App\Services\Checkout;
 
+use Stripe\Exception\ApiConnectionException;
 use Stripe\StripeClient;
 
 class StripeCheckoutGateway
@@ -20,7 +21,11 @@ class StripeCheckoutGateway
 
     public function create(array $payload, string $key): array
     {
-        return $this->client()->checkout->sessions->create($payload, ['idempotency_key' => $key])->toArray();
+        try {
+            return $this->client()->checkout->sessions->create($payload, ['idempotency_key' => $key])->toArray();
+        } catch (ApiConnectionException) {
+            throw ApiConnectionException::factory('Payment provider is temporarily unavailable.');
+        }
     }
 
     public function expire(string $session): array
