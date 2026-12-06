@@ -90,7 +90,7 @@ class WhatsAppCartWebCheckoutTest extends TestCase
             ->assertRedirect(route('login'));
     }
 
-    public function test_cart_shows_per_store_whatsapp_request_and_keeps_stripe_checkout_link(): void
+    public function test_cart_shows_whatsapp_request_and_preserves_legacy_payment_recovery(): void
     {
         $buyer = User::factory()->create();
         $shop = $this->shop();

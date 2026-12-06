@@ -673,6 +673,13 @@
                                         : 'Send a separate WhatsApp request from each store card. Your basket stays saved, and shipping fees are discussed with the store before you confirm.' }}
                                 </div>
 
+                                <a href="{{ route('checkout') }}"
+                                    class="mt-3 flex w-full items-center justify-center rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 text-sm font-semibold text-orange-800 transition hover:bg-orange-100 dark:border-orange-900/60 dark:bg-orange-950/30 dark:text-orange-200 dark:hover:bg-orange-950/50">
+                                    {{ $isArabic
+                                        ? 'استعادة محاولة دفع قديمة عبر Stripe'
+                                        : 'Recover a previous Stripe payment' }}
+                                </a>
+
 
                                 <a href="{{ route('explore') }}"
                                     class="mt-3 flex w-full items-center justify-center rounded-xl px-4 py-3 text-sm font-semibold text-gray-600 transition hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800">
