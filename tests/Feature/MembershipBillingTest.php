@@ -144,7 +144,7 @@ class MembershipBillingTest extends TestCase
         $this->freeSubscription()->update(['status' => 'expired']);
         $this->assertSame($this->free->id, $this->shop->fresh()->activeSubscription->plan_id);
         $this->assertSame('0.00', $this->free->fresh()->price);
-        $this->assertSame(5, $this->free->listing_limit);
+        $this->assertSame(1, (int) $this->free->fresh()->listing_limit);
     }
 
     public function test_success_redirect_does_not_activate_from_session_plan_id(): void

@@ -128,7 +128,13 @@ class WhatsAppCartCheckoutTest extends TestCase
             ->assertJsonPath('data.items.0.unit_price', '19.90')
             ->assertJsonPath('data.items.0.line_total', '39.80')
             ->assertJsonPath('data.items.0.shipping_method', 'Standard Shipping')
-            ->assertJsonPath('data.items.0.delivery_days', 3);
+            ->assertJsonPath('data.items.0.delivery_days', 3)
+            ->assertJsonPath('data.items.0.product_url', $product->url);
+
+        $this->assertStringContainsString(
+            $product->url,
+            (string) $response->json('data.message')
+        );
 
         $response->assertJsonPath('data.request_type', 'inquiry_only')
             ->assertSee('WhatsApp Product')
@@ -144,6 +150,19 @@ class WhatsAppCartCheckoutTest extends TestCase
         if (Schema::hasTable('payments')) {
             $this->assertDatabaseCount('payments', 0);
         }
+    }
+
+    public function test_product_page_renders_open_graph_metadata_for_whatsapp_preview(): void
+    {
+        $shop = $this->shop();
+        $product = $this->listing($shop);
+
+        $this->get($product->url)
+            ->assertOk()
+            ->assertSee('<meta property="og:type" content="product">', false)
+            ->assertSee('<meta property="og:title" content="'.$product->title.'">', false)
+            ->assertSee('<meta property="og:image" content="'.url('storage/products/'.$product->image).'">', false)
+            ->assertSee('<meta property="og:url" content="'.$product->url.'">', false);
     }
 
     public function test_pickup_only_request_does_not_require_a_delivery_address(): void

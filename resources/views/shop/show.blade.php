@@ -996,6 +996,47 @@
     </div>
 
 
-    <x-main-footer />
+
+    @if (filled($shop->external_payment_url))
+        <div class="fixed inset-x-0 z-40 px-4" style="bottom: calc(1rem + env(safe-area-inset-bottom));">
+            <div class="mx-auto max-w-xl">
+                <a
+                    href="{{ $shop->external_payment_url }}"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="flex items-center justify-center gap-3 rounded-2xl bg-orange-600 px-6 py-4 text-center font-black text-white shadow-2xl shadow-orange-900/25 transition hover:-translate-y-0.5 hover:bg-orange-700"
+                >
+                    <span class="text-xl">↗</span>
+                    <span>
+                        <span lang="en">Visit Seller's Payment Page</span>
+                        <span class="mx-1 text-orange-200">|</span>
+                        <span dir="rtl" lang="ar">الانتقال إلى صفحة الدفع لدى التاجر</span>
+                    </span>
+                </a>
+                <p class="mt-2 rounded-xl bg-slate-950/90 px-3 py-2 text-center text-xs text-white shadow-lg">
+                    <span lang="en">Payment is completed directly with the seller, outside Murwaj.</span>
+                    <span class="mx-1 text-slate-400">|</span>
+                    <span dir="rtl" lang="ar">يتم الدفع مباشرةً للتاجر خارج منصة مُروَّج.كم.</span>
+                </p>
+            </div>
+        </div>
+    @endif
+@auth
+
+<div class="mx-auto max-w-7xl px-4 pb-8 text-center">
+
+    <a href="{{ route('reports.shops.create', $shop) }}"
+
+       class="inline-flex items-center rounded-xl border border-slate-300 px-5 py-3 text-sm font-semibold text-slate-600 transition hover:border-orange-500 hover:text-orange-600">
+
+        Report this store | الإبلاغ عن هذا المتجر
+
+    </a>
+
+</div>
+@endauth
+
+
+<x-main-footer />
 
 </x-main-layout>

@@ -20,6 +20,7 @@ use App\Http\Resources\AuthUserResource;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
+use App\Http\Controllers\Api\ReportController as ApiReportController;
 // Public stateless navigation bridge; the signature is not proof of payment.
 Route::get('/mobile/checkout/return/{order}/{outcome}', MobileCheckoutReturnController::class)
     ->whereNumber('order')->whereIn('outcome', ['returned', 'closed'])
@@ -69,6 +70,12 @@ Route::prefix('v1')->name('api.v1.customer.')->middleware([
         ->whereNumber('post')->name('posts.destroy');
     Route::delete('/comments/{comment}', [MobilePostController::class, 'destroyComment'])
         ->whereNumber('comment')->name('comments.destroy');
+
+
+    Route::post('/reports/listings/{listing}', [ApiReportController::class, 'storeListing'])
+        ->whereNumber('listing')->middleware('throttle:5,10')->name('reports.listings.store');
+    Route::post('/reports/shops/{shop}', [ApiReportController::class, 'storeShop'])
+        ->whereNumber('shop')->middleware('throttle:5,10')->name('reports.shops.store');
 
     Route::get('/cart', [CustomerCartController::class, 'show'])->name('cart.show');
     Route::post('/cart/items', [CustomerCartController::class, 'add'])->name('cart.add');

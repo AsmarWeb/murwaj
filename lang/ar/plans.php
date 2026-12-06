@@ -48,7 +48,7 @@ return [
 
     'included' => 'المميزات المتضمنة',
 
-    'one_active_product' => 'خمسة منتجات نشطة',
+    'one_active_product' => 'منتج نشط واحد',
     'storage_100_mb' => '100 ميجابايت تخزين',
     'listings_30_days' => 'الإعلانات متاحة لمدة 30 يوماً',
     'no_featured_listings' => 'لا توجد إعلانات مميزة',
