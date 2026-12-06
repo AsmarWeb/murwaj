@@ -131,7 +131,7 @@
                                     class="mb-3 flex items-center gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
                                     <div
                                         class="flex h-20 w-32 items-center justify-center rounded-lg bg-white p-3 shadow-sm">
-                                        <img src="{{ asset($setting->logo) }}" alt="Current logo"
+                                        <img src="{{ asset('storage/setting-suggest/' . rawurlencode($setting->logo)) }}" alt="Current logo"
                                             class="max-h-14 max-w-full object-contain">
                                     </div>
 
@@ -167,7 +167,7 @@
                                     class="mb-3 flex items-center gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
                                     <div
                                         class="flex h-20 w-20 items-center justify-center rounded-lg bg-white p-3 shadow-sm">
-                                        <img src="{{ asset($setting->favicon) }}" alt="Current favicon"
+                                        <img src="{{ asset('storage/setting-suggest/' . rawurlencode($setting->favicon)) }}" alt="Current favicon"
                                             class="h-12 w-12 object-contain">
                                     </div>
 

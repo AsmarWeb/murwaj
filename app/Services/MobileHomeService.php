@@ -61,7 +61,7 @@ class MobileHomeService
                 'type' => 'categories',
                 'title' => 'Shop by category',
                 'title_ar' => 'تسوّق حسب الفئة',
-                'limit' => 12,
+                'limit' => 20,
             ],
             [
                 'type' => 'shops_latest',
@@ -326,7 +326,6 @@ class MobileHomeService
             $query = Category::query()
                 ->where('status', 'active')
                 ->where('parent_id', 0)
-                ->whereHas('listings', fn ($listingQuery) => $listingQuery->active())
                 ->orderBy('id');
 
             if (! empty($section['ids'])) {
@@ -363,7 +362,7 @@ class MobileHomeService
                     'name' => $item->name,
                     'name_ar' => $item->name_ar,
                     'slug' => $item->slug,
-                    'image' => PublicFields::media($item->image),
+                    'image' => PublicFields::media($item->image, 'section-suggest/'),
                 ])
                 ->values()
                 ->all();
