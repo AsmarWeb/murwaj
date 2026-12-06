@@ -50,6 +50,7 @@ class Shop extends Model
         'allow_whatsapp',
         'stripe_account_id',
         'stripe_connected',
+        'external_payment_url',
     ];
 
     protected $dates = ['published_at'];

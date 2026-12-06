@@ -955,6 +955,61 @@
 
                 </div>
 
+                {{-- EXTERNAL PAYMENT LINK --}}
+                <section
+                    class="overflow-hidden rounded-[2rem] border border-orange-200 bg-white shadow-xl shadow-orange-100/40 dark:border-orange-500/20 dark:bg-slate-900 dark:shadow-black/20">
+                    <div
+                        class="border-b border-orange-100 bg-orange-50/70 px-6 py-5 dark:border-orange-500/10 dark:bg-orange-500/5 sm:px-8">
+                        <div class="flex items-center gap-4">
+                            <div
+                                class="flex h-11 w-11 items-center justify-center rounded-xl bg-orange-500 text-xl text-white">
+                                ↗</div>
+                            <div>
+                                <h2 class="text-xl font-black text-slate-900 dark:text-white">
+                                    <span lang="en">Your Payment Page</span>
+                                    <span class="mx-1 text-slate-300">|</span>
+                                    <span dir="rtl" lang="ar">صفحة الدفع الخاصة بك</span>
+                                </h2>
+                                <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">
+                                    <span lang="en">Optionally add your own secure payment link for
+                                        customers.</span>
+                                    <br>
+                                    <span dir="rtl" lang="ar">أضف رابط الدفع الآمن الخاص بك ليتمكن العملاء
+                                        من الدفع لك مباشرة.</span>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-3 p-6 sm:p-8">
+                        <label for="external_payment_url" class="block font-bold text-slate-700 dark:text-slate-300">
+                            <span lang="en">External payment link (HTTPS)</span>
+                            <span class="mx-1 text-slate-300">|</span>
+                            <span dir="rtl" lang="ar">رابط الدفع الخارجي (HTTPS)</span>
+                        </label>
+
+                        <input id="external_payment_url" type="url" name="external_payment_url"
+                            value="{{ old('external_payment_url', $shop?->external_payment_url) }}" maxlength="2048"
+                            inputmode="url" autocomplete="url" placeholder="https://your-payment-provider.com/..."
+                            dir="ltr"
+                            class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-slate-900 outline-none transition focus:border-orange-400 focus:ring-4 focus:ring-orange-500/10 dark:border-slate-700 dark:bg-slate-950 dark:text-white">
+
+                        @error('external_payment_url')
+                            <p class="text-sm text-red-500">{{ $message }}</p>
+                        @enderror
+
+                        <p class="text-sm leading-6 text-slate-500 dark:text-slate-400">
+                            <span lang="en">Customers will be redirected to this page. Orders, payment amounts and
+                                payment confirmation are handled directly between you and the customer. Murwaj does not
+                                collect this payment or charge a sales commission.</span>
+                            <br>
+                            <span dir="rtl" lang="ar">سيتم توجيه العملاء إلى هذه الصفحة. تتولى أنت والعميل
+                                الاتفاق على الطلب والمبلغ وتأكيد الدفع مباشرةً. لا تستلم مُروَّج.كم هذه الدفعة ولا تفرض
+                                عمولة على المبيعات.</span>
+                        </p>
+                    </div>
+                </section>
+
 
                 {{-- ========================================================= --}}
                 {{-- SAVE --}}

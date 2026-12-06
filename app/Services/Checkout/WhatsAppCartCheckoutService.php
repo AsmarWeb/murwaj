@@ -70,6 +70,7 @@ final class WhatsAppCartCheckoutService
                 ->all();
 
             $listings = Listing::query()
+                ->with(['shop', 'section', 'category', 'subcategory', 'brand'])
                 ->whereIn('id', $listingIds)
                 ->orderBy('id')
                 ->lockForUpdate()
@@ -181,6 +182,7 @@ final class WhatsAppCartCheckoutService
                     'quantity' => $quantity,
                     'unit_price' => AedAmount::decimal($unitFils),
                     'line_total' => AedAmount::decimal($lineFils),
+                    'product_url' => $listing->url,
                     'shipping_method' => $method,
                     'delivery_days' => $listing->delivery_days === null
                         ? null
@@ -309,6 +311,9 @@ final class WhatsAppCartCheckoutService
                 .$this->shippingLabel($row['shipping_method'], $isArabic)
                 .' · '
                 .$this->deliveryDaysLabel($row['delivery_days'], $isArabic);
+
+            $lines[] = '   '.($isArabic ? 'رابط المنتج: ' : 'Product link: ')
+                .$row['product_url'];
         }
 
         $lines[] = '';

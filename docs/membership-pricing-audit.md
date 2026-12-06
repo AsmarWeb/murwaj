@@ -17,7 +17,7 @@ Free remains free with the same limits. Existing overrides of any plan are prese
 ## Confirmed defects repaired
 
 - `/pricing` ordered by nonexistent `is_popular`, failing on a fresh schema. The paid list now sorts by actual price.
-- Free pricing/storage/duration used fixed text instead of configured DB limits. Both languages now read those values. The original translations already said five products; no reduction or increase was required.
+- Free pricing/storage/duration used fixed text instead of configured DB limits. Both languages now read those values. The Free plan is now described as one active product in both English and Arabic.
 - Paid cards promised unlimited featured listings from a nonexistent `featured_limit` column. Unsupported featured/video promises are removed from paid cards.
 - Webhook synchronization marked any mapped subscription `active`, including unpaid/cancelled states, while merchant components trusted that stale local flag. A shared entitlement scope checks actual Stripe status, price mapping, plan activation and end date.
 - The custom Cashier subscription model was not registered. It is now registered consistently.

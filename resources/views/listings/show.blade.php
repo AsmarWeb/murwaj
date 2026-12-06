@@ -49,7 +49,7 @@
 
     $currency = $listing->shop?->currency ?? 'AED';
 
-    $productImage = $listing->image ? Storage::url('products/' . $listing->image) : asset('images/placeholder.png');
+    $productImage = $listing->image ? url(Storage::url('products/' . $listing->image)) : asset('images/placeholder.png');
 
     $productDescription = Str::limit(strip_tags($listing->description ?? ''), 160);
 
@@ -153,9 +153,12 @@
     @section('keywords', implode(', ', $keywords ?? array_filter([$categoryName, $subcategoryName, $brandName,
         $listing->title, $listing->sku])))
 
+    @section('og:type', 'product')
     @section('og:title', $listing->title)
     @section('og:description', $productDescription)
     @section('og:image', $productImage)
+    @section('og:image:alt', $listing->title)
+    @section('og:url', $productUrl)
 
     @section('twitter:title', $listing->title)
     @section('twitter:description', $productDescription)
@@ -1325,6 +1328,19 @@
         </script>
     @endpush
 
+
+
+    @auth
+        <div class="mx-auto max-w-7xl px-4 pb-8 sm:px-6 lg:px-8">
+            @if (session('report_submitted'))
+                <p class="mb-3 rounded-xl bg-green-50 p-4 text-sm font-semibold text-green-800">{{ session('report_submitted') }}</p>
+            @endif
+            <a href="{{ route('reports.listings.create', $listing) }}"
+               class="inline-flex rounded-xl border border-slate-300 px-4 py-2 text-sm font-bold text-slate-600 hover:border-orange-400 hover:text-orange-600 dark:border-slate-700 dark:text-slate-300">
+                Report this product | الإبلاغ عن هذا المنتج
+            </a>
+        </div>
+    @endauth
 
     <x-main-footer />
 

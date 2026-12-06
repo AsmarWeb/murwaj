@@ -207,6 +207,29 @@ class ShopController extends Controller
 
             'allow_phone' => ['nullable', 'boolean'],
             'allow_whatsapp' => ['nullable', 'boolean'],
+            'external_payment_url' => [
+                'nullable',
+                'string',
+                'max:2048',
+                'url',
+                function ($attribute, $value, $fail) {
+                    if ($value === null || $value === '') {
+                        return;
+                    }
+
+                    $parts = parse_url($value);
+
+                    if (
+                        ! is_array($parts) ||
+                        strtolower($parts['scheme'] ?? '') !== 'https' ||
+                        empty($parts['host']) ||
+                        isset($parts['user']) ||
+                        isset($parts['pass'])
+                    ) {
+                        $fail('Please provide a valid HTTPS payment link without embedded credentials.');
+                    }
+                },
+            ],
         ]);
 
         // Prevent currency changes after products exist.
@@ -236,6 +259,7 @@ class ShopController extends Controller
                 'currency' => $validated['currency'],
                 'allow_phone' => $request->boolean('allow_phone'),
                 'allow_whatsapp' => $request->boolean('allow_whatsapp'),
+                'external_payment_url' => $validated['external_payment_url'] ?? null,
             ] + ($newLogo !== null ? ['logo' => $newLogo] : []));
         } catch (\Throwable $error) {
             if ($newLogo !== null) {

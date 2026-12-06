@@ -62,6 +62,8 @@ use App\Http\Controllers\WishlistController;
 use App\Livewire\Admin\Listing\CreateComponent;
 use Illuminate\Support\Facades\Route;
 
+use App\Http\Controllers\ReportController;
+use App\Http\Controllers\Admin\ReportModerationController;
 Route::view('/search', 'pages.search')->name('search');
 
 Route::get('/lang/{locale}', function ($locale) {
@@ -161,6 +163,18 @@ Route::middleware(['auth', 'verified', 'phone.verified'])->group(function () {
 });
 
 Route::get('/shop/{slug}', [ShopController::class, 'show'])->name('shop');
+
+Route::middleware('auth')->group(function () {
+    Route::get('/reports/listings/{listing}', [ReportController::class, 'createListing'])
+        ->whereNumber('listing')->name('reports.listings.create');
+    Route::post('/reports/listings/{listing}', [ReportController::class, 'storeListing'])
+        ->whereNumber('listing')->middleware('throttle:5,10')->name('reports.listings.store');
+
+    Route::get('/reports/shops/{shop}', [ReportController::class, 'createShop'])
+        ->whereNumber('shop')->name('reports.shops.create');
+    Route::post('/reports/shops/{shop}', [ReportController::class, 'storeShop'])
+        ->whereNumber('shop')->middleware('throttle:5,10')->name('reports.shops.store');
+});
 Route::get('/creators', [ShopController::class, 'creators'])->name('shop.creators');
 Route::get('/{shop}/{section}/{category}/{subcategories}/{brand}/{listing}', [ExploreController::class, 'show'])->name('listing.show');
 
@@ -498,6 +512,10 @@ Route::group(['namespace' => 'App\Http\Controllers\Admin', 'prefix' => 'admin', 
     Route::post('shops/{shop}/verify', [ShopsController::class, 'verify'])->name('admin.shops.verify');
 
     Route::post('shops/{shop}/unverify', [ShopsController::class, 'unverify'])->name('admin.shops.unverify');
+
+    Route::get('reports', [ReportModerationController::class, 'index'])->name('reports.index');
+    Route::patch('reports/{report}', [ReportModerationController::class, 'update'])
+        ->whereNumber('report')->name('reports.update');
 
     Route::post(
         'listings/{listing}/featured',

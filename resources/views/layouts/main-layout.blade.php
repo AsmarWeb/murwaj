@@ -55,19 +55,18 @@
 
 
     {{-- Open Graph --}}
-    <meta property="og:type" content="{{ $og_type ?? 'website' }}">
+    <meta property="og:type" content="{{ trim($__env->yieldContent('og:type', $og_type ?? 'website')) }}">
 
-    <meta property="og:title" content="{{ $meta_title ?? trim($__env->yieldContent('title', 'murwaj')) }}">
-
+    <meta property="og:title" content="{{ trim($__env->yieldContent('og:title', $meta_title ?? trim($__env->yieldContent('title', 'murwaj')))) }}">
 
     <meta property="og:description"
-        content="{{ $meta_description ?? trim($__env->yieldContent('description', 'Discover products on murwaj')) }}">
+        content="{{ trim($__env->yieldContent('og:description', $meta_description ?? trim($__env->yieldContent('description', 'Discover products on murwaj')))) }}">
 
+    <meta property="og:image" content="{{ trim($__env->yieldContent('og:image', $meta_image ?? asset('images/share-default.jpg'))) }}">
 
-    <meta property="og:image" content="{{ $meta_image ?? asset('images/share-default.jpg') }}">
+    <meta property="og:image:alt" content="{{ trim($__env->yieldContent('og:image:alt', 'murwaj.com')) }}">
 
-
-    <meta property="og:url" content="{{ url()->current() }}">
+    <meta property="og:url" content="{{ trim($__env->yieldContent('og:url', url()->current())) }}">
 
     <meta property="og:site_name" content="murwaj">
 
@@ -78,14 +77,12 @@
     <meta name="twitter:card" content="summary_large_image">
 
 
-    <meta name="twitter:title" content="{{ $meta_title ?? trim($__env->yieldContent('title', 'murwaj')) }}">
-
+    <meta name="twitter:title" content="{{ trim($__env->yieldContent('twitter:title', $meta_title ?? trim($__env->yieldContent('title', 'murwaj')))) }}">
 
     <meta name="twitter:description"
-        content="{{ $meta_description ?? trim($__env->yieldContent('description', 'Discover products on murwaj')) }}">
+        content="{{ trim($__env->yieldContent('twitter:description', $meta_description ?? trim($__env->yieldContent('description', 'Discover products on murwaj')))) }}">
 
-
-    <meta name="twitter:image" content="{{ $meta_image ?? asset('images/share-default.jpg') }}">
+    <meta name="twitter:image" content="{{ trim($__env->yieldContent('twitter:image', $meta_image ?? asset('images/share-default.jpg'))) }}">
 
 
 
