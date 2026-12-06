@@ -108,6 +108,18 @@ class MobileCheckoutApiTest extends TestCase
             'emirate' => 'dubai', 'city' => 'Dubai', 'area' => 'Test area', 'address_line' => 'Test street', 'building' => 'Test building'];
     }
 
+    /** Seed a pre-existing mobile Stripe attempt to verify legacy recovery paths. */
+    private function legacyAttempt(Listing $product, string $key): Order
+    {
+        $address = $this->address($product);
+        unset($address['shop_id']);
+        $address['recipient_phone'] = '+971501234567';
+        $address['country'] = 'AE';
+
+        return app(PhysicalCheckoutService::class)
+            ->start($this->buyer, $product->shop_id, $address, $key)['order'];
+    }
+
     private function api(string $path, array $data = [], ?string $key = null, ?string $token = null)
     {
         Auth::forgetGuards();
@@ -131,17 +143,13 @@ class MobileCheckoutApiTest extends TestCase
     {
         $product = $this->product();
         $this->basket($product);
-        $response = $this->api('/checkout', $this->address($product) + ['total' => '0.01', 'return_url' => 'https://evil.example', 'user_id' => 999], (string) Str::uuid())
-            ->assertOk()->assertJsonPath('data.total', '24.70')->assertJsonPath('data.payment_status', 'pending')
-            ->assertJsonPath('data.checkout_url', 'https://checkout.stripe.com/c/pay/fixture')->assertDontSee('acct_fixture');
-        $order = Order::findOrFail($response->json('data.order_id'));
-        $this->assertSame(8, $product->fresh()->quantity);
-        $this->assertSame('+971501234567', $order->shipping_address['recipient_phone']);
-        $payload = $order->checkout_payload;
-        $this->assertSame('mobile_v1', $payload['metadata']['client_channel']);
-        $this->assertStringContainsString('/mobile/checkout/return/'.$order->id.'/returned', $payload['success_url']);
-        $this->assertStringContainsString('signature=', $payload['success_url']);
-        $this->assertStringNotContainsString('evil.example', json_encode($payload));
+        $this->api('/checkout', $this->address($product) + ['total' => '0.01', 'return_url' => 'https://evil.example', 'user_id' => 999], (string) Str::uuid())
+            ->assertStatus(410)->assertJsonPath('code', 'WHATSAPP_CHECKOUT_REQUIRED');
+
+        $this->assertDatabaseCount('orders', 0);
+        $this->assertSame(0, count($this->sessions));
+        $this->assertSame(10, $product->fresh()->quantity);
+        $this->assertDatabaseCount('cart_items', 1);
     }
 
     public function test_idempotency_retries_reuse_order_session_and_reservation_even_after_paid(): void
@@ -149,7 +157,8 @@ class MobileCheckoutApiTest extends TestCase
         $product = $this->product();
         $this->basket($product);
         $key = (string) Str::uuid();
-        $first = $this->api('/checkout', $this->address($product), $key)->assertOk();
+        $legacy = $this->legacyAttempt($product, $key);
+        $first = $this->api('/checkout', $this->address($product), $key)->assertOk()->assertJsonPath('data.order_id', $legacy->id);
         $this->api('/checkout', $this->address($product), $key)->assertOk()->assertJsonPath('data.order_id', $first->json('data.order_id'));
         $order = Order::firstOrFail();
         app(PhysicalCheckoutService::class)->synchronize($this->paid($order));
@@ -165,11 +174,12 @@ class MobileCheckoutApiTest extends TestCase
         $product = $this->product();
         $this->basket($product);
         $key = (string) Str::uuid();
+        $this->legacyAttempt($product, $key);
         $this->api('/checkout', $this->address($product), $key)->assertOk();
         $data = $this->address($product);
         $data['building'] = 'Changed building';
         $this->api('/checkout', $data, $key)->assertStatus(409);
-        $this->api('/checkout', $this->address($product), (string) Str::uuid())->assertUnprocessable();
+        $this->api('/checkout', $this->address($product), (string) Str::uuid())->assertStatus(410)->assertJsonPath('code', 'WHATSAPP_CHECKOUT_REQUIRED');
         $this->assertDatabaseCount('orders', 1);
         $this->assertSame(8, $product->fresh()->quantity);
     }
@@ -180,14 +190,38 @@ class MobileCheckoutApiTest extends TestCase
         $this->basket($product);
         $key = (string) Str::uuid();
         $this->loseResponse = true;
-        $response = $this->api('/checkout', $this->address($product), $key)->assertStatus(503)->assertDontSee('PRIVATE_PROVIDER_DETAIL');
+        try {
+            $this->legacyAttempt($product, $key);
+            $this->fail('Expected the legacy Stripe create response to be lost.');
+        } catch (ApiConnectionException $error) {
+            $this->assertStringNotContainsString('PRIVATE_PROVIDER_DETAIL', $error->getMessage());
+        }
         $order = Order::firstOrFail();
-        $this->assertSame($order->id, $response->json('order_id'));
-        $this->api('/checkout/'.$order->id.'/refresh')->assertStatus(409);
+        $response = $this->api('/checkout', $this->address($product), $key)->assertOk();
+        $this->assertSame($order->id, $response->json('data.order_id'));
+        $this->api('/checkout/'.$order->id.'/refresh')->assertOk()->assertJsonPath('data.checkout_state', 'open');
         $this->api('/checkout', $this->address($product), $key)->assertOk();
         $this->assertCount(1, $this->sessions);
         $this->assertDatabaseCount('orders', 1);
         $this->assertSame(8, $product->fresh()->quantity);
+    }
+
+    public function test_unrecoverable_legacy_attempt_returns_review_identity_without_being_discarded(): void
+    {
+        $product = $this->product();
+        $this->basket($product);
+        $key = (string) Str::uuid();
+        $order = $this->legacyAttempt($product, $key);
+        $order->update(['stripe_checkout_session_id' => null, 'checkout_expires_at' => now()->subHour()]);
+
+        $this->api('/checkout', $this->address($product), $key)
+            ->assertStatus(409)
+            ->assertJsonPath('code', 'CHECKOUT_REVIEW_REQUIRED')
+            ->assertJsonPath('order_id', $order->id);
+
+        $this->assertTrue($order->fresh()->inventory_reserved);
+        $this->assertSame(8, $product->fresh()->quantity);
+        $this->assertDatabaseCount('orders', 1);
     }
 
     public function test_verified_email_and_valid_idempotency_header_are_required(): void
@@ -207,7 +241,7 @@ class MobileCheckoutApiTest extends TestCase
         $this->basket($product);
         $this->api('/checkout', ['shop_id' => $product->shop_id, 'recipient_phone' => ['invalid']], (string) Str::uuid())
             ->assertUnprocessable()->assertJsonValidationErrors(['recipient_phone', 'recipient_name', 'address_line']);
-        $this->api('/checkout', $this->address($product), (string) Str::uuid())->assertUnprocessable();
+        $this->api('/checkout', $this->address($product), (string) Str::uuid())->assertStatus(410)->assertJsonPath('code', 'WHATSAPP_CHECKOUT_REQUIRED');
         $this->assertDatabaseCount('orders', 0);
         $this->assertSame(1, $product->fresh()->quantity);
     }
@@ -216,9 +250,9 @@ class MobileCheckoutApiTest extends TestCase
     {
         $product = $this->product(['published_at' => null]);
         $this->basket($product);
-        $this->api('/checkout', $this->address($product), (string) Str::uuid())->assertUnprocessable();
+        $this->api('/checkout', $this->address($product), (string) Str::uuid())->assertStatus(410)->assertJsonPath('code', 'WHATSAPP_CHECKOUT_REQUIRED');
         $product->shop->update(['is_active' => false]);
-        $this->api('/checkout', $this->address($product), (string) Str::uuid())->assertNotFound();
+        $this->api('/checkout', $this->address($product), (string) Str::uuid())->assertStatus(410)->assertJsonPath('code', 'WHATSAPP_CHECKOUT_REQUIRED');
         $this->assertDatabaseCount('orders', 0);
     }
 
@@ -226,7 +260,7 @@ class MobileCheckoutApiTest extends TestCase
     {
         $product = $this->product();
         $this->basket($product);
-        $id = $this->api('/checkout', $this->address($product), (string) Str::uuid())->json('data.order_id');
+        $id = $this->legacyAttempt($product, (string) Str::uuid())->id;
         $other = User::factory()->create()->createToken('mobile:Other', ['mobile:account'], now()->addDay())->plainTextToken;
         foreach (['refresh', 'resume', 'cancel'] as $action) {
             $this->api('/checkout/'.$id.'/'.$action, token: $other)->assertNotFound();
@@ -238,7 +272,7 @@ class MobileCheckoutApiTest extends TestCase
     {
         $product = $this->product();
         $this->basket($product);
-        $id = $this->api('/checkout', $this->address($product), (string) Str::uuid())->json('data.order_id');
+        $id = $this->legacyAttempt($product, (string) Str::uuid())->id;
         $this->retrieveUnavailable = true;
         $this->api('/checkout/'.$id.'/cancel')->assertStatus(503);
         $this->assertSame(8, $product->fresh()->quantity);
@@ -252,7 +286,7 @@ class MobileCheckoutApiTest extends TestCase
     {
         $product = $this->product();
         $this->basket($product);
-        $this->api('/checkout', $this->address($product), (string) Str::uuid())->assertOk();
+        $this->legacyAttempt($product, (string) Str::uuid());
         $order = Order::firstOrFail();
         $session = $this->paid($order);
         $this->api('/checkout/'.$order->id.'/refresh')->assertOk()->assertJsonPath('data.payment_status', 'paid');
@@ -267,7 +301,7 @@ class MobileCheckoutApiTest extends TestCase
     {
         $product = $this->product();
         $this->basket($product);
-        $this->api('/checkout', $this->address($product), (string) Str::uuid())->assertOk();
+        $this->legacyAttempt($product, (string) Str::uuid());
         $order = Order::firstOrFail();
         $key = 'mj-physical-'.$order->checkout_token;
         $this->api('/checkout/'.$order->id.'/refresh', ['session_id' => 'cs_attacker', 'payment_status' => 'paid'])
@@ -282,7 +316,7 @@ class MobileCheckoutApiTest extends TestCase
     {
         $product = $this->product();
         $this->basket($product);
-        $this->api('/checkout', $this->address($product), (string) Str::uuid())->assertOk();
+        $this->legacyAttempt($product, (string) Str::uuid());
         $order = Order::firstOrFail();
         $url = $order->checkout_payload['success_url'];
         Auth::forgetGuards();
@@ -324,7 +358,7 @@ class MobileCheckoutApiTest extends TestCase
     {
         $product = $this->product();
         $this->basket($product);
-        $this->api('/checkout', $this->address($product), (string) Str::uuid())->assertOk();
+        $this->legacyAttempt($product, (string) Str::uuid());
         $order = Order::firstOrFail();
         $this->paid($order);
         $this->api('/checkout/'.$order->id.'/cancel')->assertOk()->assertJsonPath('data.payment_status', 'paid');
@@ -336,7 +370,7 @@ class MobileCheckoutApiTest extends TestCase
     {
         $product = $this->product();
         $this->basket($product);
-        $this->api('/checkout', $this->address($product), (string) Str::uuid())->assertOk();
+        $this->legacyAttempt($product, (string) Str::uuid());
         $order = Order::firstOrFail();
         $session = $this->paid($order);
         config(['cashier.webhook.secret' => 'whsec_mobile_fixture']);
@@ -357,7 +391,7 @@ class MobileCheckoutApiTest extends TestCase
         $other = User::factory()->create();
         Cart::create(['user_id' => $other->id])->items()->create(['shop_id' => $product->shop_id,
             'listing_id' => $product->id, 'quantity' => 2, 'price' => '12.35']);
-        $this->api('/checkout', $this->address($product), (string) Str::uuid())->assertUnprocessable();
+        $this->api('/checkout', $this->address($product), (string) Str::uuid())->assertStatus(410)->assertJsonPath('code', 'WHATSAPP_CHECKOUT_REQUIRED');
         $this->assertDatabaseCount('orders', 0);
         $this->assertSame(10, $product->fresh()->quantity);
     }
@@ -366,7 +400,7 @@ class MobileCheckoutApiTest extends TestCase
     {
         $product = $this->product();
         $this->basket($product);
-        $this->api('/checkout', $this->address($product), (string) Str::uuid())->assertOk();
+        $this->legacyAttempt($product, (string) Str::uuid());
         $order = Order::firstOrFail();
         $session = $this->paid($order);
         app(PhysicalCheckoutService::class)->synchronize($session);

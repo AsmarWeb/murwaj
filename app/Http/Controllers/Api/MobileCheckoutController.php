@@ -19,14 +19,39 @@ class MobileCheckoutController extends Controller
         $data = $request->validated();
         $address = array_diff_key($data, array_flip(['shop_id', 'request_key']));
         $address['country'] = 'AE';
+        $mobileToken = \Ramsey\Uuid\Uuid::uuid5(\Ramsey\Uuid\Uuid::NAMESPACE_URL, 'murwaj:mobile:'.$request->user()->id.':'.$data['request_key'])->toString();
+
         try {
-            $result = $checkout->start($request->user(), (int) $data['shop_id'], $address, $data['request_key']);
+            $result = $checkout->recoverMobile(
+                $request->user(),
+                (int) $data['shop_id'],
+                $address,
+                $data['request_key'],
+            );
         } catch (ApiErrorException $error) {
-            $pending = $request->user()->orders()->where('shop_id', $data['shop_id'])->where('inventory_reserved', true)->latest('id')->first();
+            $pending = $request->user()->orders()->where('checkout_token', $mobileToken)->first();
 
             return $this->unavailable($pending);
+        } catch (\Illuminate\Validation\ValidationException $error) {
+            $pending = $request->user()->orders()->where('checkout_token', $mobileToken)->first();
+            if ($pending) {
+                return $this->review($pending);
+            }
+
+            throw $error;
         } catch (CheckoutIdentityException $error) {
-            return $this->review(null);
+            $pending = $request->user()->orders()->where('checkout_token', $mobileToken)->first();
+
+            return $this->review($pending);
+        }
+
+        if ($result === null) {
+            return response()->json([
+                'message' => app()->getLocale() === 'ar'
+                    ? 'تتم طلبات المنتجات عبر WhatsApp مع المتجر. لم يتم إنشاء عملية دفع جديدة.'
+                    : 'Physical product requests are completed with the store through WhatsApp. No new payment was created.',
+                'code' => 'WHATSAPP_CHECKOUT_REQUIRED',
+            ], 410);
         }
 
         return $this->state($result['order'], $result['url']);

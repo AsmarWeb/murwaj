@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\StoreCheckoutRequest;
 use App\Models\Order;
 use App\Services\Checkout\AedAmount;
 use App\Services\Checkout\PhysicalCheckoutService;
@@ -16,50 +15,30 @@ class CheckoutController extends Controller
 {
     public function checkout(Request $request)
     {
-        $cart = $request->user()->cart()->with('items.listing.shop')->first();
-        $shops = $cart?->items->filter(fn ($item) => $item->listing && $item->listing->shop)->groupBy('shop_id') ?? collect();
-        if ($shops->isEmpty()) {
-            return redirect()->route('cart.index')->with('error', 'Your cart is empty.');
-        }
+        $pendingOrders = $request->user()->orders()
+            ->where('inventory_reserved', true)
+            ->whereNotNull('checkout_payload')
+            ->whereNotNull('checkout_token')
+            ->latest('id')
+            ->get();
 
-        $shippingSummaries = $shops->map(function ($items) {
-            $rasloCount = $items->filter(fn ($item) => $item->listing->shipping_method === 'Raslo')->count();
-            $total = 0;
-            $valid = true;
-            foreach ($items as $item) {
-                try {
-                    $unit = AedAmount::fils($item->listing->getRawOriginal('price'));
-                    $valid = $valid && $unit > 0 && $item->quantity > 0;
-                    $total += $unit * $item->quantity;
-                } catch (ValidationException $error) {
-                    $valid = false;
-                }
-            }
-            $mixed = $rasloCount > 0 && $rasloCount < $items->count();
-            $raslo = $rasloCount === $items->count();
-            $ready = ! $raslo || ShippingMethod::ready($items->first()->listing->shop);
-
-            return ['total' => $valid ? AedAmount::decimal($total) : null,
-                'raslo' => $raslo, 'mixed' => $mixed, 'ready' => $ready, 'available' => $valid && ! $mixed && $ready];
-        });
-
-        return view('checkout.address', ['shops' => $shops, 'shippingSummaries' => $shippingSummaries, 'selectedShop' => $request->integer('shop_id'),
-            'pendingOrders' => $request->user()->orders()->where('inventory_reserved', true)->get()]);
+        return view('checkout.recovery', compact('pendingOrders'));
     }
 
-    public function store(StoreCheckoutRequest $request, PhysicalCheckoutService $checkout)
+    public function store(Request $request)
     {
-        $data = $request->validated();
-        $address = array_diff_key($data, ['shop_id' => true]);
-        $address['country'] = 'AE';
-        try {
-            $result = $checkout->start($request->user(), (int) $data['shop_id'], $address);
-        } catch (ApiErrorException $error) {
-            // No provider payload or recipient details are logged or exposed.
-            return back()->withInput()->withErrors(['cart' => 'Payment provider unavailable. Retry the same checkout; do not start another payment.']);
+        $message = app()->getLocale() === 'ar'
+            ? 'لطلب المنتجات، استخدم WhatsApp من سلتك للتواصل مع كل متجر. لا يتم إنشاء دفعات جديدة للمنتجات.'
+            : 'Use WhatsApp from your basket to request products from each store. New physical-product payments are disabled.';
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => $message,
+                'code' => 'WHATSAPP_CHECKOUT_REQUIRED',
+            ], 410);
         }
 
-        return redirect()->away($result['url']);
+        return redirect()->route('cart.index')->with('error', $message);
     }
 
     public function resume(Order $order, Request $request, PhysicalCheckoutService $checkout)
