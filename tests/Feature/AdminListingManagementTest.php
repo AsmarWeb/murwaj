@@ -66,10 +66,13 @@ class AdminListingManagementTest extends TestCase
         $listing = $this->listing();
         $admin = $this->administrator();
 
-        $this->actingAs($admin)
-            ->get(route('listings.edit', $listing))
-            ->assertOk()
-            ->assertViewIs('admin.listings.edit');
+        $response = $this->actingAs($admin)
+            ->get(route('listings.edit', $listing));
+
+        $response->assertOk()
+            ->assertSee('Edit Product')
+            ->assertSee('Product Information')
+            ->assertSee($listing->title);
     }
 
     public function test_administrator_can_extend_an_active_listing_from_its_current_expiry(): void
