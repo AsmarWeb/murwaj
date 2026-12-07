@@ -955,60 +955,426 @@
 
                 </div>
 
+
                 {{-- EXTERNAL PAYMENT LINK --}}
                 <section
                     class="overflow-hidden rounded-[2rem] border border-orange-200 bg-white shadow-xl shadow-orange-100/40 dark:border-orange-500/20 dark:bg-slate-900 dark:shadow-black/20">
+
+                    {{-- HEADER --}}
                     <div
                         class="border-b border-orange-100 bg-orange-50/70 px-6 py-5 dark:border-orange-500/10 dark:bg-orange-500/5 sm:px-8">
                         <div class="flex items-center gap-4">
                             <div
-                                class="flex h-11 w-11 items-center justify-center rounded-xl bg-orange-500 text-xl text-white">
-                                ↗</div>
+                                class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-orange-500 text-xl text-white">
+                                ↗
+                            </div>
+
                             <div>
                                 <h2 class="text-xl font-black text-slate-900 dark:text-white">
                                     <span lang="en">Your Payment Page</span>
                                     <span class="mx-1 text-slate-300">|</span>
                                     <span dir="rtl" lang="ar">صفحة الدفع الخاصة بك</span>
                                 </h2>
-                                <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">
-                                    <span lang="en">Optionally add your own secure payment link for
-                                        customers.</span>
+
+                                <p class="mt-1 text-sm leading-6 text-slate-600 dark:text-slate-400">
+                                    <span lang="en">
+                                        Connect your own payment provider and receive payments directly from your
+                                        customers.
+                                    </span>
                                     <br>
-                                    <span dir="rtl" lang="ar">أضف رابط الدفع الآمن الخاص بك ليتمكن العملاء
-                                        من الدفع لك مباشرة.</span>
+                                    <span dir="rtl" lang="ar">
+                                        اربط بوابة الدفع الخاصة بك واستقبل المدفوعات مباشرة من عملائك دون أن تمر عبر
+                                        مُروَّج.كم.
+                                    </span>
                                 </p>
                             </div>
                         </div>
                     </div>
 
-                    <div class="space-y-3 p-6 sm:p-8">
-                        <label for="external_payment_url" class="block font-bold text-slate-700 dark:text-slate-300">
-                            <span lang="en">External payment link (HTTPS)</span>
-                            <span class="mx-1 text-slate-300">|</span>
-                            <span dir="rtl" lang="ar">رابط الدفع الخارجي (HTTPS)</span>
-                        </label>
+                    <div class="space-y-6 p-6 sm:p-8">
 
-                        <input id="external_payment_url" type="url" name="external_payment_url"
-                            value="{{ old('external_payment_url', $shop?->external_payment_url) }}" maxlength="2048"
-                            inputmode="url" autocomplete="url" placeholder="https://your-payment-provider.com/..."
-                            dir="ltr"
-                            class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-slate-900 outline-none transition focus:border-orange-400 focus:ring-4 focus:ring-orange-500/10 dark:border-slate-700 dark:bg-slate-950 dark:text-white">
+                        {{-- INTRODUCTION --}}
+                        <div
+                            class="rounded-2xl border border-sky-200 bg-sky-50 p-4 dark:border-sky-500/20 dark:bg-sky-500/5">
+                            <div class="flex gap-3">
+                                <div class="text-xl">💡</div>
 
-                        @error('external_payment_url')
-                            <p class="text-sm text-red-500">{{ $message }}</p>
-                        @enderror
+                                <div class="space-y-2">
+                                    <h3 class="font-black text-slate-900 dark:text-white">
+                                        <span lang="en">How does it work?</span>
+                                        <span class="mx-1 text-slate-300">|</span>
+                                        <span dir="rtl" lang="ar">كيف تعمل هذه الميزة؟</span>
+                                    </h3>
 
-                        <p class="text-sm leading-6 text-slate-500 dark:text-slate-400">
-                            <span lang="en">Customers will be redirected to this page. Orders, payment amounts and
-                                payment confirmation are handled directly between you and the customer. Murwaj does not
-                                collect this payment or charge a sales commission.</span>
-                            <br>
-                            <span dir="rtl" lang="ar">سيتم توجيه العملاء إلى هذه الصفحة. تتولى أنت والعميل
-                                الاتفاق على الطلب والمبلغ وتأكيد الدفع مباشرةً. لا تستلم مُروَّج.كم هذه الدفعة ولا تفرض
-                                عمولة على المبيعات.</span>
-                        </p>
+                                    <p class="text-sm leading-6 text-slate-700 dark:text-slate-300">
+                                        <span lang="en">
+                                            Create a payment link using your own provider, copy it, and paste it below.
+                                            Your customers can use it to pay you directly.
+                                        </span>
+                                        <br>
+                                        <span dir="rtl" lang="ar">
+                                            أنشئ رابط دفع من حسابك لدى مزود الدفع، ثم انسخه والصقه في الخانة أدناه.
+                                            سيتمكن عملاؤك من استخدامه للدفع لك مباشرة.
+                                        </span>
+                                    </p>
+
+                                    <p class="text-sm leading-6 text-slate-700 dark:text-slate-300">
+                                        <span lang="en">
+                                            You control your payment account, transactions and payment confirmation.
+                                        </span>
+                                        <br>
+                                        <span dir="rtl" lang="ar">
+                                            أنت من يتحكم في حساب الدفع والمعاملات وتأكيد استلام المبالغ.
+                                        </span>
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        {{-- PROVIDER INSTRUCTIONS --}}
+                        <div class="space-y-3">
+                            <div>
+                                <h3 class="font-black text-slate-900 dark:text-white">
+                                    <span lang="en">How to get your payment link</span>
+                                    <span class="mx-1 text-slate-300">|</span>
+                                    <span dir="rtl" lang="ar">كيف تحصل على رابط الدفع؟</span>
+                                </h3>
+
+                                <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                                    <span lang="en">Choose your payment provider and follow the steps.</span>
+                                    <br>
+                                    <span dir="rtl" lang="ar">اختر مزود الدفع الذي تستخدمه واتبع
+                                        الخطوات.</span>
+                                </p>
+                            </div>
+
+                            {{-- ZIINA --}}
+                            <details open
+                                class="group overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700">
+
+                                <summary
+                                    class="flex cursor-pointer list-none items-center justify-between gap-3 bg-slate-50 p-4 dark:bg-slate-800/70">
+                                    <div class="flex items-center gap-3">
+                                        <div
+                                            class="flex h-10 w-10 items-center justify-center rounded-xl bg-white font-black text-purple-700 shadow-sm dark:bg-slate-700">
+                                            Z
+                                        </div>
+
+                                        <div>
+                                            <p class="font-black text-slate-900 dark:text-white">Ziina</p>
+                                            <p class="text-xs text-slate-500 dark:text-slate-400">
+                                                <span lang="en">Create a Ziina payment link</span>
+                                                <span class="mx-1">|</span>
+                                                <span dir="rtl" lang="ar">إنشاء رابط دفع من زينة</span>
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    <span class="text-slate-400 transition-transform group-open:rotate-180">
+                                        ▼
+                                    </span>
+                                </summary>
+
+                                <div class="space-y-4 p-4">
+                                    <ol
+                                        class="list-inside list-decimal space-y-3 text-sm leading-6 text-slate-700 dark:text-slate-300">
+                                        <li>
+                                            <span lang="en">Open your Ziina app and log in.</span>
+                                            <br>
+                                            <span dir="rtl" lang="ar">افتح تطبيق Ziina وسجّل الدخول إلى
+                                                حسابك.</span>
+                                        </li>
+
+                                        <li>
+                                            <span lang="en">Go to Get Paid, then choose Payment Links.</span>
+                                            <br>
+                                            <span dir="rtl" lang="ar">انتقل إلى Get Paid ثم اختر Payment
+                                                Links.</span>
+                                        </li>
+
+                                        <li>
+                                            <span lang="en">Create your payment link. You may add an amount if
+                                                needed.</span>
+                                            <br>
+                                            <span dir="rtl" lang="ar">أنشئ رابط الدفع، ويمكنك تحديد مبلغ إذا
+                                                كنت بحاجة إلى ذلك.</span>
+                                        </li>
+
+                                        <li>
+                                            <span lang="en">Tap Share and copy your payment link.</span>
+                                            <br>
+                                            <span dir="rtl" lang="ar">اضغط على Share ثم انسخ رابط
+                                                الدفع.</span>
+                                        </li>
+
+                                        <li>
+                                            <span lang="en">Paste the copied link into the field below.</span>
+                                            <br>
+                                            <span dir="rtl" lang="ar">الصق الرابط الذي نسخته في الخانة
+                                                أدناه.</span>
+                                        </li>
+                                    </ol>
+
+                                    <a href="https://ziina.com/help-center/7915234-how-do-i-create-a-payment-link-to-receive-a-payment"
+                                        target="_blank" rel="noopener noreferrer"
+                                        class="inline-flex items-center gap-2 rounded-xl bg-purple-50 px-4 py-2.5 text-sm font-bold text-purple-700 transition hover:bg-purple-100 dark:bg-purple-500/10 dark:text-purple-300">
+                                        <span lang="en">View Ziina instructions</span>
+                                        <span dir="rtl" lang="ar">عرض شرح Ziina</span>
+                                        <span>↗</span>
+                                    </a>
+                                </div>
+                            </details>
+
+                            {{-- STRIPE --}}
+                            <details
+                                class="group overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700">
+
+                                <summary
+                                    class="flex cursor-pointer list-none items-center justify-between gap-3 bg-slate-50 p-4 dark:bg-slate-800/70">
+                                    <div class="flex items-center gap-3">
+                                        <div
+                                            class="flex h-10 w-10 items-center justify-center rounded-xl bg-white font-black text-indigo-600 shadow-sm dark:bg-slate-700">
+                                            S
+                                        </div>
+
+                                        <div>
+                                            <p class="font-black text-slate-900 dark:text-white">Stripe</p>
+                                            <p class="text-xs text-slate-500 dark:text-slate-400">
+                                                <span lang="en">Create a Stripe Payment Link</span>
+                                                <span class="mx-1">|</span>
+                                                <span dir="rtl" lang="ar">إنشاء رابط دفع من Stripe</span>
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    <span class="text-slate-400 transition-transform group-open:rotate-180">
+                                        ▼
+                                    </span>
+                                </summary>
+
+                                <div class="space-y-4 p-4">
+                                    <ol
+                                        class="list-inside list-decimal space-y-3 text-sm leading-6 text-slate-700 dark:text-slate-300">
+                                        <li>
+                                            <span lang="en">Log in to your Stripe Dashboard.</span>
+                                            <br>
+                                            <span dir="rtl" lang="ar">سجّل الدخول إلى لوحة تحكم
+                                                Stripe.</span>
+                                        </li>
+
+                                        <li>
+                                            <span lang="en">Open Payment Links from the dashboard.</span>
+                                            <br>
+                                            <span dir="rtl" lang="ar">افتح قسم Payment Links من لوحة
+                                                التحكم.</span>
+                                        </li>
+
+                                        <li>
+                                            <span lang="en">Choose the product or service and set its
+                                                price.</span>
+                                            <br>
+                                            <span dir="rtl" lang="ar">اختر المنتج أو الخدمة وحدد السعر
+                                                المطلوب.</span>
+                                        </li>
+
+                                        <li>
+                                            <span lang="en">Click Create Link.</span>
+                                            <br>
+                                            <span dir="rtl" lang="ar">اضغط على Create Link لإنشاء
+                                                الرابط.</span>
+                                        </li>
+
+                                        <li>
+                                            <span lang="en">Copy the generated payment URL and paste it
+                                                below.</span>
+                                            <br>
+                                            <span dir="rtl" lang="ar">انسخ رابط الدفع الذي تم إنشاؤه والصقه
+                                                في الخانة أدناه.</span>
+                                        </li>
+                                    </ol>
+
+                                    <div class="flex flex-wrap gap-2">
+                                        <a href="https://dashboard.stripe.com/payment-links" target="_blank"
+                                            rel="noopener noreferrer"
+                                            class="inline-flex items-center gap-2 rounded-xl bg-indigo-50 px-4 py-2.5 text-sm font-bold text-indigo-700 transition hover:bg-indigo-100 dark:bg-indigo-500/10 dark:text-indigo-300">
+                                            <span lang="en">Open Stripe Dashboard</span>
+                                            <span dir="rtl" lang="ar">فتح لوحة Stripe</span>
+                                            <span>↗</span>
+                                        </a>
+
+                                        <a href="https://stripe.com/ae/resources/more/payment-links" target="_blank"
+                                            rel="noopener noreferrer"
+                                            class="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-bold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">
+                                            <span lang="en">Read the guide</span>
+                                            <span dir="rtl" lang="ar">قراءة دليل الاستخدام</span>
+                                            <span>↗</span>
+                                        </a>
+                                    </div>
+                                </div>
+                            </details>
+
+                            {{-- OTHER PROVIDERS --}}
+                            <details
+                                class="group overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700">
+
+                                <summary
+                                    class="flex cursor-pointer list-none items-center justify-between gap-3 bg-slate-50 p-4 dark:bg-slate-800/70">
+                                    <div class="flex items-center gap-3">
+                                        <div
+                                            class="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-xl shadow-sm dark:bg-slate-700">
+                                            🔗
+                                        </div>
+
+                                        <div>
+                                            <p class="font-black text-slate-900 dark:text-white">
+                                                <span lang="en">Other payment providers</span>
+                                                <span class="mx-1">|</span>
+                                                <span dir="rtl" lang="ar">مزودو الدفع الآخرون</span>
+                                            </p>
+                                            <p class="text-xs text-slate-500 dark:text-slate-400">
+                                                PayTabs, Network, and other providers
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    <span class="text-slate-400 transition-transform group-open:rotate-180">
+                                        ▼
+                                    </span>
+                                </summary>
+
+                                <div class="p-4 text-sm leading-6 text-slate-700 dark:text-slate-300">
+                                    <p lang="en">
+                                        Sign in to your payment provider and look for an option such as
+                                        Payment Links, Share Payment, or Create Payment Link.
+                                        Generate a customer-facing payment URL, copy it, and paste it below.
+                                    </p>
+
+                                    <p dir="rtl" lang="ar" class="mt-2">
+                                        سجّل الدخول إلى حسابك لدى مزود الدفع وابحث عن خيار مثل
+                                        Payment Links أو Share Payment أو Create Payment Link.
+                                        أنشئ رابط دفع مخصصاً للعملاء، ثم انسخه والصقه أدناه.
+                                    </p>
+                                </div>
+                            </details>
+                        </div>
+
+                        {{-- PAYMENT URL INPUT --}}
+                        <div class="space-y-3">
+                            <div>
+                                <label for="external_payment_url"
+                                    class="block font-bold text-slate-700 dark:text-slate-300">
+                                    <span lang="en">Your payment link (HTTPS)</span>
+                                    <span class="mx-1 text-slate-300">|</span>
+                                    <span dir="rtl" lang="ar">رابط الدفع الخاص بك (HTTPS)</span>
+                                </label>
+
+                                <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                                    <span lang="en">Paste your copied payment link here.</span>
+                                    <br>
+                                    <span dir="rtl" lang="ar">الصق رابط الدفع الذي نسخته من حسابك
+                                        هنا.</span>
+                                </p>
+                            </div>
+
+                            <input id="external_payment_url" type="url" name="external_payment_url"
+                                value="{{ old('external_payment_url', $shop?->external_payment_url) }}"
+                                maxlength="2048" inputmode="url" autocomplete="url"
+                                placeholder="https://pay.ziina.com/... or https://buy.stripe.com/..." dir="ltr"
+                                class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-slate-900 outline-none transition focus:border-orange-400 focus:ring-4 focus:ring-orange-500/10 dark:border-slate-700 dark:bg-slate-950 dark:text-white">
+
+                            @error('external_payment_url')
+                                <p class="text-sm text-red-500">{{ $message }}</p>
+                            @enderror
+
+                            <p class="text-xs leading-5 text-slate-500 dark:text-slate-400">
+                                <span lang="en">
+                                    Enter the public payment URL, not your provider's login or dashboard address.
+                                    The link must start with https://.
+                                </span>
+                                <br>
+                                <span dir="rtl" lang="ar">
+                                    أدخل رابط الدفع المخصص للعملاء، وليس رابط تسجيل الدخول أو لوحة التحكم.
+                                    يجب أن يبدأ الرابط بـ https://.
+                                </span>
+                            </p>
+                        </div>
+
+                        {{-- IMPORTANT ORDER / AMOUNT NOTICE --}}
+                        <div
+                            class="rounded-2xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-500/20 dark:bg-amber-500/5">
+                            <div class="flex gap-3">
+                                <div class="text-xl">⚠️</div>
+
+                                <div class="space-y-2">
+                                    <h3 class="font-black text-amber-900 dark:text-amber-300">
+                                        <span lang="en">Important: Payment amounts</span>
+                                        <span class="mx-1">|</span>
+                                        <span dir="rtl" lang="ar">تنبيه مهم: مبالغ الدفع</span>
+                                    </h3>
+
+                                    <p class="text-sm leading-6 text-amber-900/90 dark:text-amber-200">
+                                        <span lang="en">
+                                            Adding a general payment link does not automatically transfer the shopping
+                                            cart total
+                                            to your payment provider. For orders with different totals, create or send a
+                                            payment
+                                            link or invoice with the correct amount for each order.
+                                        </span>
+                                        <br>
+                                        <span dir="rtl" lang="ar">
+                                            إضافة رابط دفع عام لا تنقل إجمالي سلة المشتريات تلقائياً إلى بوابة الدفع.
+                                            إذا اختلف مبلغ كل طلب، أنشئ أو أرسل رابط دفع أو فاتورة بالمبلغ الصحيح لكل
+                                            طلب.
+                                        </span>
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        {{-- BANK TRANSFER NOTICE --}}
+                        <div
+                            class="rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800/50">
+                            <p class="text-sm font-bold text-slate-800 dark:text-white">
+                                <span lang="en">Want to accept bank transfers?</span>
+                                <span class="mx-1">|</span>
+                                <span dir="rtl" lang="ar">هل تريد استقبال التحويلات البنكية؟</span>
+                            </p>
+
+                            <p class="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-400">
+                                <span lang="en">
+                                    An IBAN is not a payment URL. Do not paste your bank account number into this field.
+                                    Bank transfer details should be added in a separate bank details section.
+                                </span>
+                                <br>
+                                <span dir="rtl" lang="ar">
+                                    رقم الآيبان ليس رابط دفع. لا تضع رقم حسابك البنكي في هذه الخانة.
+                                    يجب إضافة بيانات التحويل البنكي في قسم مستقل مخصص لاسم البنك واسم صاحب الحساب
+                                    والآيبان.
+                                </span>
+                            </p>
+                        </div>
+
+                        {{-- RESPONSIBILITY NOTICE --}}
+                        <div class="border-t border-slate-100 pt-5 dark:border-slate-800">
+                            <p class="text-sm leading-6 text-slate-500 dark:text-slate-400">
+                                <span lang="en">
+                                    Customers are redirected to your payment provider. You and the customer handle the
+                                    order,
+                                    payment amount, delivery and payment confirmation directly.
+                                    Murwaj does not collect this payment or charge a sales commission.
+                                </span>
+                                <br>
+                                <span dir="rtl" lang="ar">
+                                    يتم توجيه العملاء إلى بوابة الدفع الخاصة بك. وتتولى أنت والعميل الاتفاق على الطلب
+                                    والمبلغ والتوصيل وتأكيد الدفع مباشرةً. لا تستلم مُروَّج.كم هذه الدفعة ولا تفرض عمولة
+                                    على المبيعات.
+                                </span>
+                            </p>
+                        </div>
+
                     </div>
                 </section>
+
 
 
                 {{-- ========================================================= --}}
