@@ -595,7 +595,9 @@ Route::group(['namespace' => 'App\Http\Controllers\Admin', 'prefix' => 'manage',
     });
 
     Route::resource('shops', ShopsController::class);
-    Route::resource('listings', ListingController::class);
+    // Listing creation is handled by the existing Livewire admin component.
+    Route::resource('listings', ListingController::class)
+        ->only(['index', 'edit', 'update', 'destroy']);
 
     Route::resource('sections', SectionController::class);
     Route::resource('categories', CategoryController::class);
