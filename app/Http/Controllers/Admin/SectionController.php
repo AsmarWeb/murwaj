@@ -6,7 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreSectionRequest;
 use App\Http\Requests\UpdateSectionRequest;
 use App\Models\Section;
-use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class SectionController extends Controller
 {
@@ -38,6 +39,7 @@ class SectionController extends Controller
     /**
      * Store a newly created resource in storage.
      */
+
     public function store(StoreSectionRequest $request)
     {
         $section = new Section;
@@ -45,17 +47,37 @@ class SectionController extends Controller
         $section->name_ar = $request->name_ar;
         $section->slug = strtolower(str_replace(' ', '-', $request->name));
 
+        $storedImage = null;
+
         if ($request->hasFile('image')) {
-            $uploadPath = 'public/section-suggest';
             $image = $request->file('image');
-            $imageName = $image->getClientOriginalName();
-            $path = $request->file('image')->storeAs($uploadPath, $imageName);
-            $section['image'] = $imageName;
+            $imageName = Str::uuid().'.'.$image->extension();
+
+            $storedImage = $image->storeAs(
+                'section-suggest',
+                $imageName,
+                'public'
+            );
+
+            if ($storedImage === false) {
+                throw new \RuntimeException('Unable to store section image.');
+            }
+
+            $section->image = $imageName;
         }
 
-        $section->save();
+        try {
+            $section->save();
+        } catch (\Throwable $error) {
+            if ($storedImage !== null) {
+                Storage::disk('public')->delete($storedImage);
+            }
 
-        return redirect()->route('sections.index')->with('message', 'Sections Added Successfully');
+            throw $error;
+        }
+
+        return redirect()->route('sections.index')
+            ->with('message', 'Sections Added Successfully');
     }
 
     /**
@@ -79,27 +101,57 @@ class SectionController extends Controller
     /**
      * Update the specified resource in storage.
      */
+
     public function update(UpdateSectionRequest $request, $id)
     {
-        $section = Section::find($id);
+        $section = Section::findOrFail($id);
+        $oldImage = $section->image;
+
         $section->name = $request->name;
         $section->name_ar = $request->name_ar;
         $section->slug = strtolower(str_replace(' ', '-', $request->name));
 
+        $storedImage = null;
+        $newImageName = null;
+
         if ($request->hasFile('image')) {
-            $uploadPath = 'storage/section-suggest/'.$section->image;
-            if (File::exists($uploadPath)) {
-                unlink($uploadPath);
-            }
             $image = $request->file('image');
-            $imageName = $image->getClientOriginalName();
-            $image->move('storage/section-suggest/', $imageName);
-            $section['image'] = $imageName;
+            $newImageName = Str::uuid().'.'.$image->extension();
+
+            $storedImage = $image->storeAs(
+                'section-suggest',
+                $newImageName,
+                'public'
+            );
+
+            if ($storedImage === false) {
+                throw new \RuntimeException('Unable to store section image.');
+            }
+
+            $section->image = $newImageName;
         }
 
-        $section->update();
+        try {
+            $section->save();
+        } catch (\Throwable $error) {
+            if ($storedImage !== null) {
+                Storage::disk('public')->delete($storedImage);
+            }
 
-        return redirect()->route('sections.index')->with('message', 'Sections Updated Successfully');
+            throw $error;
+        }
+
+        if (
+            $storedImage !== null
+            && is_string($oldImage)
+            && $oldImage !== ''
+            && basename($oldImage) === $oldImage
+        ) {
+            Storage::disk('public')->delete('section-suggest/'.$oldImage);
+        }
+
+        return redirect()->route('sections.index')
+            ->with('message', 'Sections Updated Successfully');
     }
 
     /**

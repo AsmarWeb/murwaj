@@ -1,4 +1,4 @@
-<x-app-layout>
+<x-admin>
     <div class="mx-auto max-w-7xl space-y-6 px-4 py-8">
         <div class="flex flex-wrap items-end justify-between gap-4">
             <div>
@@ -109,4 +109,4 @@
 
         {{ $reports->links() }}
     </div>
-</x-app-layout>
+</x-admin>

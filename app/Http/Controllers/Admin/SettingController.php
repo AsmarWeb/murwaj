@@ -5,7 +5,8 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class SettingController extends Controller
 {
@@ -54,6 +55,7 @@ class SettingController extends Controller
         /**
      * Update the specified resource in storage.
      */
+
     public function update(Request $request, $id)
     {
         $setting = Setting::findOrFail($id);
@@ -75,6 +77,8 @@ class SettingController extends Controller
                     ['after:promo_starts_at']
                 ),
             ],
+            'logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'favicon' => ['nullable', 'file', 'mimes:ico,png,jpg,jpeg,webp', 'max:2048'],
         ]);
 
         $setting->phone = $request->phone;
@@ -99,7 +103,6 @@ class SettingController extends Controller
             ? (string) ($request->input('map') ?? '')
             : (string) ($setting->map ?? '');
 
-        // Promotional banner settings.
         $setting->promo_enabled = $request->boolean('promo_enabled');
         $setting->promo_text_en = $validated['promo_text_en'] ?? null;
         $setting->promo_text_ar = $validated['promo_text_ar'] ?? null;
@@ -112,31 +115,76 @@ class SettingController extends Controller
         $setting->promo_starts_at = $validated['promo_starts_at'] ?? null;
         $setting->promo_ends_at = $validated['promo_ends_at'] ?? null;
 
-        if ($request->hasFile('logo')) {
-            $uploadPath = 'storage/setting-suggest/'.$setting->logo;
-            if (File::exists($uploadPath)) {
-                unlink($uploadPath);
+        $oldLogo = $setting->logo;
+        $oldFavicon = $setting->favicon;
+        $newLogoPath = null;
+        $newFaviconPath = null;
+
+        try {
+            if ($request->hasFile('logo')) {
+                $image = $request->file('logo');
+                $imageName = Str::uuid().'.'.$image->extension();
+
+                $newLogoPath = $image->storeAs(
+                    'setting-suggest',
+                    $imageName,
+                    'public'
+                );
+
+                if ($newLogoPath === false) {
+                    throw new \RuntimeException('Unable to store platform logo.');
+                }
+
+                $setting->logo = $imageName;
             }
 
-            $image = $request->file('logo');
-            $imageName = $image->getClientOriginalName();
-            $image->move('storage/setting-suggest/', $imageName);
-            $setting['logo'] = $imageName;
-        }
+            if ($request->hasFile('favicon')) {
+                $image = $request->file('favicon');
+                $imageName = Str::uuid().'.'.$image->extension();
 
-        if ($request->hasFile('favicon')) {
-            $uploadPath = 'storage/setting-suggest/'.$setting->favicon;
-            if (File::exists($uploadPath)) {
-                unlink($uploadPath);
+                $newFaviconPath = $image->storeAs(
+                    'setting-suggest',
+                    $imageName,
+                    'public'
+                );
+
+                if ($newFaviconPath === false) {
+                    throw new \RuntimeException('Unable to store platform favicon.');
+                }
+
+                $setting->favicon = $imageName;
             }
 
-            $image = $request->file('favicon');
-            $imageName = $image->getClientOriginalName();
-            $image->move('storage/setting-suggest/', $imageName);
-            $setting['favicon'] = $imageName;
+            $setting->save();
+        } catch (\Throwable $error) {
+            if (is_string($newLogoPath)) {
+                Storage::disk('public')->delete($newLogoPath);
+            }
+
+            if (is_string($newFaviconPath)) {
+                Storage::disk('public')->delete($newFaviconPath);
+            }
+
+            throw $error;
         }
 
-        $setting->save();
+        if (
+            is_string($newLogoPath)
+            && is_string($oldLogo)
+            && $oldLogo !== ''
+            && basename($oldLogo) === $oldLogo
+        ) {
+            Storage::disk('public')->delete('setting-suggest/'.$oldLogo);
+        }
+
+        if (
+            is_string($newFaviconPath)
+            && is_string($oldFavicon)
+            && $oldFavicon !== ''
+            && basename($oldFavicon) === $oldFavicon
+        ) {
+            Storage::disk('public')->delete('setting-suggest/'.$oldFavicon);
+        }
 
         return redirect()->route('settings.index')
             ->with('message', 'Setting updated successfully.');

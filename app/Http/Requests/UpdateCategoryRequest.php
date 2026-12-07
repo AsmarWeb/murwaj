@@ -25,6 +25,7 @@ class UpdateCategoryRequest extends FormRequest
         return [
             'category_name' => 'required:categories',
             'section_id' => 'required',
+            'image' => ['nullable', 'image', 'mimes:png,jpg,jpeg,gif,webp', 'max:2048'],
         ];
     }
 }

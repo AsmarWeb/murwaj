@@ -26,7 +26,7 @@ class StoreCategoryRequest extends FormRequest
             'category_name' => 'required|unique:categories',
             'section_id' => 'required',
             // 'description'
-            'image' => 'nullable', 'mimes:png,jpg,jpeg,gif', 'max:2048',
+            'image' => ['nullable', 'image', 'mimes:png,jpg,jpeg,gif,webp', 'max:2048'],
         ];
     }
 }

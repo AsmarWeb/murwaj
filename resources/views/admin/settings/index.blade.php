@@ -218,7 +218,7 @@
 
                             <div
                                 class="flex h-28 items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4">
-                                <img src="{{ asset($setting->logo) }}" class="max-h-20 max-w-full object-contain"
+                                <img src="{{ asset('storage/setting-suggest/' . rawurlencode($setting->logo)) }}" class="max-h-20 max-w-full object-contain"
                                     alt="Platform Logo">
                             </div>
                         </div>
