@@ -1,6 +1,22 @@
 name: murwaj-production
 
 services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    init: true
+    depends_on:
+      - web
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./docker/production/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - backend
+
   app:
     image: murwaj-app:production
     build:
@@ -30,8 +46,8 @@ services:
     restart: unless-stopped
     depends_on:
       - app
-    ports:
-      - "80:80"
+    expose:
+      - "80"
     volumes:
       - app_storage:/var/www/html/storage:ro
     networks:
@@ -133,6 +149,8 @@ volumes:
   mysql_data:
   redis_data:
   app_storage:
+  caddy_data:
+  caddy_config:
 
 networks:
   backend:
