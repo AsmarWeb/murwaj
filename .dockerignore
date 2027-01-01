@@ -1,0 +1,15 @@
+.git
+.github
+.env
+.env.*
+!.env.example
+.mysql-root-password
+vendor
+node_modules
+public/hot
+public/build
+tests
+storage/logs/*
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/views/*
